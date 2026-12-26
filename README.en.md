@@ -53,7 +53,7 @@ Requires Python 3.11 or later.
 
 ## What has been tested
 
-- For real: publishing from GitHub Actions to Cloudflare, and search and redirects on the published site
+- v0.1.0, for real (December 2026): publishing from GitHub Actions to Cloudflare, then pages, search data, and redirects on the published site. Using the search box was checked on a pre-release build
 - Locally only (in testing): importing from WordPress, uploading to shared hosting, and publishing to GitHub Pages
 
 For anything still in testing, make a backup and try it somewhere safe first.
