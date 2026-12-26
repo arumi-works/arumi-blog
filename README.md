@@ -1,8 +1,8 @@
 # arumi-blog
 
-AIに頼んで、WordPressを使わないブログを作り、GitHubから公開・運営するためのスキルです。Claude Code や Codex など、Agent Skills の形（`SKILL.md`）を読めるAIで使えます。
+**日本語** | [English](README.en.md)
 
-An agent skill for building and running a static blog: Markdown in GitHub, plain files out, deployed to Cloudflare, shared hosting, or GitHub Pages. The generated site supports Japanese and English; the documentation is in Japanese.
+AIに頼んで、WordPressを使わないブログを作り、GitHubから公開・運営するためのスキルです。Claude Code や Codex など、Agent Skills の形（`SKILL.md`）を読めるAIで使えます。
 
 **ブログは、使う人のものです。** できあがるのは、記事と設定と小さなプログラムだけの、独立したフォルダです。このスキルを消しても動き続けます。Claudeで作り、Codexで記事を書き、別のAIで見た目を直す、という使い方もできます。
 
