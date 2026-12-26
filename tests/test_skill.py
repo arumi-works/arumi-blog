@@ -1,0 +1,652 @@
+"""スキルのテスト。外とは通信しない。
+
+    python -m pip install -r assets/site/requirements.txt
+    python -m unittest discover tests
+"""
+
+import contextlib
+import datetime as dt
+import ftplib
+import http.server
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest import mock
+
+import yaml
+from PIL import Image
+
+SKILL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SKILL / "assets" / "site"))
+from blogkit import ftp  # noqa: E402
+from blogkit.cards import render  # noqa: E402
+from blogkit.config import BlogError, load_config  # noqa: E402
+from blogkit.output import build  # noqa: E402
+
+NOW = dt.datetime(2026, 6, 1, 12, tzinfo=dt.timezone.utc)
+T = {"product_link": "見る", "cards": {"conclusion": "結論", "point": "ポイント", "note": "補足", "warning": "注意"}}
+
+
+def run(script, *args):
+    return subprocess.run([sys.executable, str(SKILL / "scripts" / script), *map(str, args)], capture_output=True, text=True,
+                          encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
+
+
+class SiteCase(unittest.TestCase):
+    url = "https://blog.example.net"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve() / "blog"
+        made = run("new_site.py", self.root, "--name", 'テスト"の"ブログ', "--tagline", "a: b # c", "--url", self.url, "--host", "cloudflare")
+        self.assertEqual(made.returncode, 0, made.stderr)
+        for f in (self.root / "pages").iterdir():
+            f.write_text(re.sub(r"【要記入[^】]*】", "書きました。", f.read_text(encoding="utf-8")), encoding="utf-8")
+
+    def post(self, slug, body="本文です。", **front):
+        front = {"title": slug, "date": "2026-02-01 09:00", "categories": ["guide"], **front}
+        d = self.root / "posts" / slug
+        d.mkdir(exist_ok=True)
+        (d / "index.md").write_text("---\n" + "".join(f"{k}: {json.dumps(v, ensure_ascii=False)}\n" for k, v in front.items()) + f"---\n\n{body}\n", encoding="utf-8")
+        return d
+
+    def config(self, old, new):
+        f = self.root / "blog.yaml"
+        text = f.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        f.write_text(text.replace(old, new), encoding="utf-8")
+
+    def build(self, preview=False):
+        return build(load_config(self.root), self.root / "dist", preview=preview, now=NOW)
+
+    def read(self, name):
+        return (self.root / "dist" / name).read_text(encoding="utf-8")
+
+    def stops(self, *words):
+        with self.assertRaises(BlogError) as got:
+            self.build()
+        for w in words:
+            self.assertIn(w, str(got.exception))
+
+
+class BuildTest(SiteCase):
+    def test_starter_builds(self):
+        self.build()
+        home = self.read("index.html")
+        self.assertIn("a: b # c", home)
+        self.assertIn("テスト&#34;の&#34;ブログ", home)
+        for f in ("404.html", "search/index.html", "category/guide/index.html", "2026/01/index.html", "media/writing-guide/sample.png", "_redirects", ".htaccess"):
+            self.assertTrue((self.root / "dist" / f).is_file(), f)
+        self.assertEqual(len(ET.fromstring(self.read("feed.xml")).findall("channel/item")), 3)
+        ET.fromstring(self.read("sitemap.xml"))
+        self.assertNotIn("/search/", self.read("sitemap.xml"))
+        page = self.read("writing-guide/index.html")
+        ld = json.loads(re.search(r'ld\+json">(.*?)</script>', page, re.S)[1])
+        self.assertEqual(dt.datetime.fromisoformat(ld["datePublished"]).isoformat(), "2026-01-06T09:00:00+09:00")
+        self.assertRegex(page, r'<img[^>]*width="1200"')
+        self.assertRegex(page, r'<img[^>]*height="675"')
+
+    def test_unpublished_posts_stay_out(self):
+        self.post("later", date="2026-06-01 21:30")   # 日本時間。NOW は21時ちょうど
+        self.post("draft", "【要確認：数字】", draft="true")
+        self.build()
+        everything = "".join(f.read_text(encoding="utf-8") for f in (self.root / "dist").rglob("*") if f.suffix in (".html", ".json", ".xml"))
+        self.assertNotIn("/later/", everything)
+        self.assertNotIn("/draft/", everything)
+        self.assertIn("要確認", self.build(preview=True))
+        self.assertIn("予約", self.read("later/index.html"))
+        self.assertIn("noindex", self.read("draft/index.html"))
+        self.assertIn("Disallow: /", self.read("robots.txt"))
+
+    def test_mistakes_stop_and_keep_the_old_site(self):
+        self.build()
+        before = self.read("index.html")
+        self.post("bad", "# 大見出し\n\n[なし](/nai/)\n\n![](x.png)\n\n<script>x</script>\n\nTODO: 直す", categories=["zzz"], date="あした")
+        self.stops("date")
+        self.post("bad", "# 大見出し\n\n![](x.png)\n\n<script>x</script>\n\nTODO: 直す", categories=["zzz"])
+        self.stops("zzz", "大見出し", "x.png", "alt", "script", "TODO:")
+        self.post("bad", "[なし](/nai/) と [節](/writing-guide/#nai)")
+        self.stops("「/nai/」", "#nai")
+        self.assertEqual(self.read("index.html"), before)
+        self.assertEqual([p.name for p in self.root.glob(".build-*")], [])
+
+    def test_same_url_twice(self):
+        self.post("other", url="/hello/")
+        self.stops("/hello/")
+
+    def test_files_outside_the_post_are_refused(self):
+        self.post("bad", "[設定](../../blog.yaml)")
+        self.stops("blog.yaml")
+
+    def test_location_is_removed_from_photos(self):
+        d = self.post("photo", "![海](a.jpg)")
+        exif = Image.Exif()
+        exif[0x0112] = 6                                    # 横向きに撮った印
+        exif.get_ifd(0x8825)[1] = "N"
+        Image.new("RGB", (40, 20), "red").save(d / "a.jpg", exif=exif)
+        self.build()
+        with Image.open(self.root / "dist/media/photo/a.jpg") as im:
+            self.assertEqual((im.size, len(im.getexif())), ((20, 40), 0))
+        self.assertRegex(self.read("photo/index.html"), r'height="40"[^>]*width="20"|width="20"[^>]*height="40"')
+
+    def test_affiliate_links_are_labelled(self):
+        self.config("domains: []", "domains: [af.example.org]")
+        self.post("ad", "[買う](https://x.af.example.org/a)")
+        self.post("no-ad", "[見る](https://notaf.example.org/a)")
+        self.build()
+        self.assertIn("アフィリエイト広告が含まれています", self.read("ad/index.html"))
+        self.assertIn('rel="sponsored noopener"', self.read("ad/index.html"))
+        self.assertNotIn("アフィリエイト広告が含まれています", self.read("no-ad/index.html"))
+
+    def test_redirects(self):
+        self.config("redirects: {}", 'redirects:\n  /古い/: /hello/\n  /a.html: https://example.org/x%20y')
+        self.build()
+        lines = self.read("_redirects").splitlines()
+        self.assertIn("/%E5%8F%A4%E3%81%84/ /hello/ 301", lines)
+        self.assertIn("/a.html https://example.org/x%20y 301", lines)
+        self.assertIn('RewriteRule "^古い/?$" "/hello/" [R=301,NE,L]', self.read(".htaccess"))
+        self.assertIn(r'"https://example.org/x\%20y" [R=301,NE,L]', self.read(".htaccess"))
+        self.assertIn('url=/hello/"', self.read("古い/index.html"))
+        self.config("/古い/: /hello/", "/hello/: /about/")
+        self.stops("転送元 /hello/")
+
+    def test_japanese_urls_and_paging(self):
+        for i in range(12):
+            self.post(f"記事-{i}")
+        self.build()
+        self.assertIn("/%E8%A8%98%E4%BA%8B-0/", self.read("category/guide/page/2/index.html") + self.read("category/guide/index.html"))
+        self.assertTrue((self.root / "dist/page/2/index.html").exists())
+
+    def test_redirects_stay_inside(self):
+        for old in ("/../../escaped/", "/%2e%2e/%2e%2e/escaped/", "/a/%2e%2e%2f%2e%2e/b/", "/a//b/", "/a\\\\b/"):
+            with self.subTest(old=old):
+                self.config("redirects: {}", f'redirects:\n  "{old}": /hello/')
+                with self.assertRaises(BlogError):
+                    self.build()
+                self.config(f'redirects:\n  "{old}": /hello/', "redirects: {}")
+        self.assertFalse((self.root / "escaped").exists() or (self.root.parent / "escaped").exists())
+
+    def test_redirects_must_arrive(self):
+        for moves in ({"/a/": "/b/", "/b/": "/a/"}, {"/a/": "/a"}, {"/a.pdf": "/b.pdf"}, {"/a/": f"{self.url}/nai/"}):
+            with self.subTest(moves=moves):
+                text = "redirects:\n" + "\n".join(f"  {k}: {v}" for k, v in moves.items())
+                self.config("redirects: {}", text)
+                self.stops("転送 /a")
+                self.config(text, "redirects: {}")
+        self.config("redirects: {}", "redirects:\n  /a/: /b/\n  /b/: /hello/\n  /c.pdf: https://example.org/c.pdf")
+        self.build()
+
+    def test_unsafe_html_is_refused_and_never_written(self):
+        bad = ['<img src="/x.png" alt="x" onerror="alert(1)">', '<svg onload="alert(1)"></svg>', '<iframe src="https://evil.example/"></iframe>',
+               '<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>', '<meta http-equiv="refresh" content="0;url=https://evil.example">',
+               '<a href="java&#10;script:alert(1)" rel="sponsored">x</a>', '<object data="x"></object>', '<base href="https://evil.example">', '<p style="position:fixed">x</p>']
+        for html in bad:
+            with self.subTest(html=html):
+                self.post("bad", "本文\n\n" + html)
+                self.stops("posts/bad/index.md")
+                self.build(preview=True)
+                self.assertNotRegex(self.read("bad/index.html").split('<div class="prose">')[1].split("</article>")[0], r"(?i)alert|evil|onerror|srcdoc|position:")
+
+    def test_allowed_html_survives(self):
+        self.post("ok", '| a | b |\n| --- | ---: |\n| 1 | 2 |\n\n注[^1]\n\n[^1]: 脚注\n\n<iframe src="https://www.youtube.com/embed/x" allowfullscreen></iframe>')
+        self.build()
+        page = self.read("ok/index.html")
+        for part in ('class="align-right"', 'src="https://www.youtube.com/embed/x"', "footnote", 'class="scroll"'):
+            self.assertIn(part, page)
+
+    def test_markers_everywhere(self):
+        self.post("bad", description="【要確認：数字】")
+        self.stops("posts/bad/index.md", "要確認")
+        self.post("bad", "![【要確認：場所】](/icon.svg)")
+        self.stops("要確認")
+        self.post("bad")
+        self.config("サイトのお知らせと、短いメモ。", "【要記入】")
+        self.stops("blog.yaml")
+
+    def test_broken_draft_does_not_stop(self):
+        self.post("bad", "# x\n<script>", draft="true", date="未定", categories=["zzz"], typo="x")
+        self.build()
+
+    def test_misspelled_or_unsupported_keys_stop(self):
+        self.post("bad", drafts="true")
+        self.stops("drafts")
+        self.post("bad")
+        f = self.root / "pages/about.md"
+        f.write_text(f.read_text(encoding="utf-8").replace("order: 1", "date: 2099-01-01"), encoding="utf-8")
+        self.stops("固定ページでは date")
+
+    def test_private_files_in_static_stop(self):
+        for name in (".env", "backup.sql", "style.css", "index.html"):
+            with self.subTest(name=name):
+                f = self.root / "static" / name
+                f.write_text("x")
+                self.stops(f"static/{name}")
+                f.unlink()
+
+    def test_links_to_outside_files_stop(self):
+        secret = self.root.parent / "secret.txt"
+        secret.write_text("SECRET")
+        try:
+            (self.root / "static/a.txt").symlink_to(secret)
+        except OSError:
+            self.skipTest("リンクを作れない環境")
+        self.stops("static/a.txt")
+        (self.root / "static/a.txt").unlink()
+        self.post("bad", image="../../../secret.txt")
+        self.stops("secret.txt")
+        (self.post("bad", "[x](a.txt)") / "a.txt").symlink_to(secret)
+        self.stops("a.txt")
+
+    def test_unclear_draft_stops(self):
+        for lines in ("draft:", 'draft: ""', "draft: true\ndraft: false", "draft: [true]"):
+            with self.subTest(lines=lines):
+                f = self.post("bad") / "index.md"
+                f.write_text(f.read_text(encoding="utf-8").replace("title:", lines + "\ntitle:", 1), encoding="utf-8")
+                self.stops("posts/bad/index.md", "draft")
+
+    def test_own_full_urls_are_followed(self):
+        own = self.url
+        for moves in ({"/a/": f"{own}/b/", "/b/": f"{own}/a/"}, {"/a/": f"{own}/b/", "/b/": "/a/"}, {"/a/": "/b/", "/b/": f"{own}/nai/"},
+                      {"/a/": "http://BLOG.example.net:80/b/", "/b/": f"{own}:443/a/?x=1"}, {"/a/": "/b/index.html", "/b/": "/a/"}):
+            with self.subTest(moves=moves):
+                text = "redirects:\n" + "\n".join(f"  {k}: {v}" for k, v in moves.items())
+                self.config("redirects: {}", text)
+                self.stops("転送 /a")
+                self.config(text, "redirects: {}")
+        self.config("redirects: {}", f"redirects:\n  /a/: {own}/hello/\n  /b/: https://example.org/b/\n  /c/: /hello/?u=https://example.org/")
+        self.build()
+        self.assertIn("/a/ /hello/ 301", self.read("_redirects"))
+        self.assertIn("/b/ https://example.org/b/ 301", self.read("_redirects"))
+
+    def test_slash_only_redirect_is_explained(self):
+        self.config("redirects: {}", "redirects:\n  /hello: /hello/")
+        self.stops("末尾の / の違いだけ")
+
+    def test_broken_settings_stop(self):
+        f = self.root / "blog.yaml"
+        good = f.read_text(encoding="utf-8")
+        self.post("bad", "TODO: 直す")
+        line = next(x for x in good.splitlines() if x.startswith("markers:"))
+        for new, word in (('markers: "TODO:"', "markers"), ("markers:", "markers"), ("markers: [[x]]", "markers"), ("marker: []", "marker"), ("", "TODO:"),
+                          (line + "\nmarkers: []", "markers"), (line + "\nembeds: x", "embeds"), (line + "\naccent: [x]", "accent")):
+            with self.subTest(new=new):
+                text = good
+                for key in ("embeds", "accent"):
+                    if f"\n{key}:" in new:             # 2回書いた誤りではなく、形の誤りを見る
+                        text = re.sub(rf"(?m)^{key}:.*\n", "", text)
+                f.write_text(text.replace(line, new), encoding="utf-8")
+                self.stops(word)
+        f.write_text(good.replace("domains: []", "domains: example.org"), encoding="utf-8")
+        self.stops("domains")
+
+    def test_embed_address_tricks_stop(self):
+        ok = "https://www.youtube.com"
+        for src in ("https://evil.example\\@www.youtube.com/embed/x", "https://evil@www.youtube.com/x", f"{ok}:8443/x", f"{ok}\\x", "/\\evil.example/x",
+                    "//evil.example/x", "/&#9;/evil.example/x", "http://www.youtube.com/x", "https:/evil.example/x", f"{ok}.evil.example/x"):
+            with self.subTest(src=src):
+                self.post("bad", f'本文\n\n<iframe src="{src}"></iframe>')
+                self.stops("posts/bad/index.md", "embeds")
+                self.build(preview=True)
+                self.assertNotRegex(self.read("bad/index.html").split('<div class="prose">')[1].split("</article>")[0], r"<iframe[^>]*src")
+
+    def test_missing_video_and_audio_stop(self):
+        for html in ('<video src="/nai.mp4"></video>', '<video src="nai.mp4"></video>', '<video src="/icon.svg" poster="/nai.png"></video>',
+                     '<audio src="/nai.mp3"></audio>', '<video><source src="nai.mp4"></video>'):
+            with self.subTest(html=html):
+                self.post("bad", "本文\n\n" + html)
+                self.stops("nai.")
+        (self.post("bad", '本文\n\n<video src="a.mp4" controls></video>') / "a.mp4").write_bytes(b"x")
+        self.build()
+        self.assertIn('src="/media/bad/a.mp4"', self.read("bad/index.html"))
+        self.assertTrue((self.root / "dist/media/bad/a.mp4").is_file())
+
+    def test_example_url_is_refused(self):
+        self.config(self.url, "https://example.com")
+        with self.assertRaises(BlogError):
+            load_config(self.root)
+
+    def test_upgrade_keeps_content(self):
+        (self.root / "blog.py").write_text("old")
+        self.config("posts_per_page: 10", "posts_per_page: 3")
+        got = run("new_site.py", self.root, "--upgrade")
+        self.assertEqual(got.returncode, 0)
+        self.assertLess(got.stdout.index("pip install -r requirements.txt"), got.stdout.index("blog.py preview"))
+        self.assertIn("posts_per_page: 3", (self.root / "blog.yaml").read_text(encoding="utf-8"))
+        self.assertNotEqual((self.root / "blog.py").read_text(encoding="utf-8"), "old")
+
+    def test_failed_upgrade_is_undone(self):
+        sys.path.insert(0, str(SKILL / "scripts"))
+        import new_site
+        before = {f.name: f.read_bytes() for f in (self.root / "blogkit").iterdir() if f.is_file()}
+        (self.root / "blog.py").write_text("old")
+        rename = Path.rename
+
+        def broken(self, target):
+            if self.name == "requirements.txt" and self.parent.name == "new":
+                raise OSError("書けない")
+            return rename(self, target)
+        with mock.patch.object(Path, "rename", broken), self.assertRaises(OSError):
+            new_site.upgrade(self.root)
+        self.assertEqual({f.name: f.read_bytes() for f in (self.root / "blogkit").iterdir() if f.is_file()}, before)
+        self.assertEqual((self.root / "blog.py").read_text(), "old")
+        self.assertTrue((self.root / "requirements.txt").exists())
+
+    def test_worker_name(self):
+        for url, name in (("https://my-blog.someone.workers.dev", "my-blog"), ("https://blog.example.net", "blog-example-net")):
+            with tempfile.TemporaryDirectory() as d:
+                run("new_site.py", Path(d) / "x", "--name", "x", "--url", url)
+                self.assertIn(f'"name": "{name}"', (Path(d) / "x/wrangler.jsonc").read_text(encoding="utf-8"))
+
+    def test_existing_folder_is_not_touched(self):
+        self.assertNotEqual(run("new_site.py", self.root, "--name", "x").returncode, 0)
+
+
+class SubfolderTest(SiteCase):
+    url = "https://someone.github.io/my-blog"
+
+    def test_links_have_the_folder(self):
+        self.config("redirects: {}", "redirects:\n  /old/: /hello/")
+        self.build()
+        for name in ("index.html", "hello/index.html", "writing-guide/index.html"):
+            for link in re.findall(r'(?:href|src)="(/[^"]*)"', self.read(name)):
+                self.assertTrue(link.startswith("/my-blog/"), link)
+        self.assertIn("url=/my-blog/hello/", self.read("old/index.html"))
+        self.assertIn("https://someone.github.io/my-blog/hello/", self.read("feed.xml"))
+
+
+class CardsTest(unittest.TestCase):
+    def test_cards(self):
+        got = render("前\n\n:::point\n**大事**\n:::\n\n```\n:::point\n```\n", T)
+        self.assertIn('<div class="card point"><p class="card-label">ポイント</p><p><strong>大事</strong></p></div>', got)
+        self.assertEqual(got.count("card point"), 1)
+        for bad in (":::point\nx", ":::", ":::zzz\nx\n:::", ":::point\n:::", ":::product\nname: x\n:::"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                render(bad, T)
+
+    def test_product_is_escaped(self):
+        got = render(":::product\nname: <b>x</b>\nlink: https://a.example/?a=1&b=\"2\n:::", T)
+        self.assertNotIn("<b>x", got)
+        self.assertIn('href="https://a.example/?a=1&amp;b=&quot;2"', got)
+
+
+class FakeFTP:
+    dash_a = True
+    denied = ()
+    blind = ""          # 一覧を断るときの返事
+
+    def __init__(self, files):
+        self.files, self.log, self.where = dict(files), [], ""
+
+    def pwd(self):
+        return "/" + self.where
+
+    def cwd(self, path):
+        self.where = path.strip("/") if path.startswith("/") else f"{self.where}/{path}".strip("/")
+
+    def nlst(self, *args):
+        if self.blind:
+            raise ftplib.error_perm(self.blind)
+        if args and not self.dash_a:
+            raise ftplib.error_perm("550 No such file or directory.")
+        here = self.where + "/" if self.where else ""
+        return [".", ".."] + sorted({n[len(here):].split("/")[0] for n in self.files if n.startswith(here)})
+
+    def retrbinary(self, cmd, write):
+        if cmd[5:] not in self.files:
+            raise ftplib.error_perm("550 ない")
+        write(self.files[cmd[5:]])
+
+    def mkd(self, _):
+        pass
+
+    def storbinary(self, cmd, data):
+        self.files[cmd[5:]] = data.read()
+
+    def rename(self, a, b):
+        self.files[b] = self.files.pop(a)
+        self.log.append(b)
+
+    def delete(self, name):
+        if name in self.denied or name not in self.files:
+            raise ftplib.error_perm("550 Permission denied or not found")
+        del self.files[name]
+
+
+class FtpTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dist = Path(tmp.name)
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+        for n in ("index.html", "404.html", "style.css", "_redirects", *(f"p{i}.html" for i in range(30))):
+            (self.dist / n).write_text(n)
+
+    def test_other_folders_are_not_touched(self):
+        for dash_a in (True, False):   # 「-a」を受け付けないサーバーもある
+            server = FakeFTP({"wp-config.php": b"x"})
+            server.dash_a = dash_a
+            with self.assertRaises(SystemExit):
+                ftp.deploy(server, self.dist)
+            self.assertEqual(server.files, {"wp-config.php": b"x"})
+
+    def test_only_changes_are_sent(self):
+        server = FakeFTP({})
+        ftp.deploy(server, self.dist)
+        self.assertNotIn("_redirects", server.files)
+        self.assertEqual((server.log[1], server.log[-2]), ("style.css", "index.html"))
+        server.files["mine.txt"] = b"keep"
+        (self.dist / "p1.html").unlink()
+        (self.dist / "style.css").write_text("new")
+        self.assertEqual(ftp.deploy(server, self.dist), (1, 1))
+        self.assertNotIn("p1.html", server.files)
+        self.assertIn("mine.txt", server.files)
+        self.assertEqual(ftp.deploy(server, self.dist), (0, 0))
+
+    def test_interrupted_send_is_finished_next_time(self):
+        server = FakeFTP({})
+        ftp.deploy(server, self.dist)
+        (self.dist / "style.css").write_text("new")
+        (self.dist / "p2.html").write_text("new")
+        store, sent = server.storbinary, []
+
+        def broken(cmd, data):
+            sent.append(cmd)
+            if len(sent) == 3:
+                raise OSError("切れた")
+            store(cmd, data)
+        server.storbinary = broken
+        self.assertRaises(OSError, ftp.deploy, server, self.dist)
+        server.storbinary = store
+        ftp.deploy(server, self.dist)
+        self.assertEqual((server.files["style.css"], server.files["p2.html"]), (b"new", b"new"))
+
+    def test_refused_delete_fails_and_is_retried(self):
+        (self.dist / "old").mkdir()
+        (self.dist / "old/index.html").write_text("x")
+        server = FakeFTP({})
+        ftp.deploy(server, self.dist)
+        (self.dist / "old/index.html").unlink()
+        (self.dist / "p1.html").unlink()
+        server.denied = ("old/index.html",)
+        with self.assertRaises(SystemExit) as got:
+            ftp.deploy(server, self.dist)
+        self.assertIn("old/index.html", str(got.exception))
+        self.assertNotIn("p1.html", server.files)
+        self.assertIn("old/index.html", json.loads(server.files[ftp.MANIFEST]))
+        server.denied = ()
+        self.assertEqual(ftp.deploy(server, self.dist), (0, 1))
+        self.assertNotIn("old/index.html", server.files)
+
+    def test_unconfirmed_delete_fails_and_is_kept(self):
+        for reply in ("550 No permission to list.", "550 No such file or directory.", "550 Permission denied."):
+            with self.subTest(reply=reply):
+                (self.dist / "p1.html").write_text("x")
+                server = FakeFTP({})
+                ftp.deploy(server, self.dist)
+                (self.dist / "p1.html").unlink()
+                server.denied, server.blind = ("p1.html",), reply
+                with self.assertRaises(SystemExit) as got:
+                    ftp.deploy(server, self.dist)
+                self.assertIn("p1.html", str(got.exception))
+                self.assertIn("p1.html", json.loads(server.files[ftp.MANIFEST]))
+
+    def test_unreadable_folder_is_not_taken_as_empty(self):
+        server = FakeFTP({"wp-config.php": b"x"})
+        server.blind = "550 No permission to list."
+        self.assertRaises(ftplib.error_perm, ftp.deploy, server, self.dist)
+        self.assertEqual(server.files, {"wp-config.php": b"x"})
+        empty = FakeFTP({})
+        empty.blind = "550 No files found."
+        ftp.deploy(empty, self.dist)
+        self.assertIn("index.html", empty.files)
+
+    def test_already_gone_is_fine(self):
+        server = FakeFTP({})
+        ftp.deploy(server, self.dist)
+        (self.dist / "p1.html").unlink()
+        del server.files["p1.html"]
+        self.assertEqual(ftp.deploy(server, self.dist), (0, 1))
+        self.assertNotIn("p1.html", json.loads(server.files[ftp.MANIFEST]))
+
+    def test_broken_record_stops(self):
+        for record in (b"[]", b"x", b'{"../wp-config.php": ""}', b'{"/etc/x": ""}', b'{"a": 1}'):
+            with self.subTest(record=record):
+                server = FakeFTP({ftp.MANIFEST: record})
+                self.assertRaises(SystemExit, ftp.deploy, server, self.dist)
+                self.assertEqual(server.files, {ftp.MANIFEST: record})
+
+    def test_small_sites_are_protected_too(self):
+        for f in self.dist.glob("p*.html"):
+            f.unlink()
+        for i in range(5):
+            (self.dist / f"q{i}.html").write_text("x")
+        server = FakeFTP({})
+        ftp.deploy(server, self.dist)      # 8件
+        for i in range(5):
+            (self.dist / f"q{i}.html").unlink()
+        self.assertRaises(SystemExit, ftp.deploy, server, self.dist)
+
+    def test_mass_delete_is_refused(self):
+        server = FakeFTP({})
+        ftp.deploy(server, self.dist)
+        for i in range(25):
+            (self.dist / f"p{i}.html").unlink()
+        with self.assertRaises(SystemExit):
+            ftp.deploy(server, self.dist)
+        self.assertIn("p3.html", server.files)
+        ftp.deploy(server, self.dist, allow_mass_delete=True)
+        self.assertNotIn("p3.html", server.files)
+
+
+class FakeWordPress(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        base = f"http://{self.headers['Host']}"
+        path = self.path.split("?")[0]
+        item = lambda i, slug, link, body, **kw: {"id": i, "slug": slug, "link": base + link, "date": "2025-03-04T05:06:07", "modified": "2025-04-01T00:00:00",
+                                                  "title": {"rendered": "A &amp; B"}, "content": {"rendered": body, "protected": False}, **kw}
+        body = f'<h1>x</h1><p>本文 <a href="{base}/about-us/">紹介</a></p><img src="{base}/wp-content/uploads/a.png" srcset="b.png 2x"><script>ad()</script>'
+        body += ('<img src="/wp-content/uploads/a.png" onerror="alert(1)"><svg onload="alert(1)"></svg><iframe src="https://video.example/1"></iframe>'
+                 '<iframe srcdoc="alert(1)"></iframe><meta http-equiv="refresh" content="0;url=https://evil.example"><a href="javascript:alert(1)">x</a>'
+                 '<img src="/wp-content/uploads/moved.png"><img src="/wp-content/uploads/fake.png"><a href="/wp-content/uploads/a.svg">svg</a>'
+                 '<img src="/wp-content/uploads/%2e%2e/%2e%2e/%2e%2e/out.png">')
+        data = {
+            "/wp-json/wp/v2/categories": [{"id": 5, "slug": "%e9%9b%bb%e6%b0%97", "name": "電気 &amp; 水", "link": f"{base}/topics/denki/"}],
+            "/wp-json/wp/v2/posts": [item(1, "one", "/2025/03/one/", body, categories=[5]), item(2, "two", "/two/", "<p>前の番号のURL</p>", categories=[5]),
+                                     item(4, "news", "/news", "<p>末尾に / がない</p>", categories=[5]), item(5, "deep", "/2024/deep", "<p>x</p>", categories=[5])],
+            "/wp-json/wp/v2/pages": [item(3, "about-us", "/about-us/", "<p>紹介</p>")]}
+        if path in data:
+            out, kind = json.dumps(data[path]).encode(), "application/json"
+        elif path == "/wp-content/uploads/moved.png":
+            self.send_response(302)
+            self.send_header("Location", self.server.inner + "/secret.png")
+            return self.end_headers()
+        elif path == "/wp-content/uploads/fake.png":
+            out, kind = b"<html>x</html>", "image/png"
+        elif path in ("/wp-content/uploads/a.png", "/secret.png"):
+            self.server.seen.append(path)
+            out, kind = (SKILL / "assets/site/posts/writing-guide/sample.png").read_bytes(), "image/png"
+        else:
+            return self.send_error(404)
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("X-WP-TotalPages", "1")
+        self.end_headers()
+        self.wfile.write(out)
+
+
+class ImportTest(SiteCase):
+    def test_import_then_build(self):
+        inner, server = (http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeWordPress) for _ in range(2))
+        for x in (inner, server):
+            x.seen, x.inner = [], f"http://127.0.0.1:{inner.server_port}"
+            threading.Thread(target=x.serve_forever, daemon=True).start()
+            self.addCleanup(x.server_close)
+            self.addCleanup(x.shutdown)
+        got = run("import_wordpress.py", f"http://127.0.0.1:{server.server_port}", "--into", self.root)
+        self.assertEqual(got.returncode, 0, got.stderr)
+        report = (self.root / "import-report.md").read_text(encoding="utf-8")
+        for note in ("script を外した", "埋め込みを外した", "ほかのサイトへの転送", "fake.png（種類と中身が合わない", "a.svg（取り込まない種類", "out.png"):
+            self.assertIn(note, report)
+        self.assertEqual(inner.seen, [])     # 転送先の内部サーバーには、つないでいない
+        self.assertEqual([f.name for f in (self.root / "static").rglob("*.png")], ["a.png"])
+        blocks = [yaml.safe_load(b) for b in re.findall(r"```yaml\n(.*?)```", report, re.S)]
+        self.assertEqual(blocks[1]["redirects"], {"/topics/denki/": "/category/電気/"})
+        self.config("categories:\n", "categories:\n" + "\n".join(re.search(r"categories:\n(.*?)\n```", report, re.S)[1].splitlines()) + "\n")
+        self.config("redirects: {}", "redirects:\n  /topics/denki/: /category/電気/")
+        self.stops("a.svg")                  # 取り込まなかったファイルへのリンクは、直すまで公開できない
+        f = self.root / "posts/one/index.html"
+        f.write_text(re.sub(r"<a [^>]*a\.svg[^>]*>svg</a>", "", f.read_text(encoding="utf-8")), encoding="utf-8")
+        self.assertIn("末尾に / のないURLがある", report)
+        self.build()
+        self.assertIn("末尾に / がない", self.read("news/index.html"))
+        self.assertTrue((self.root / "dist/2024/deep/index.html").is_file())
+        page = self.read("2025/03/one/index.html")
+        self.assertIn("A &amp; B", page)
+        self.assertIn('href="/about-us/"', page)
+        self.assertIn('src="/wp-content/uploads/a.png"', page)
+        self.assertNotIn("srcset", page)
+        self.assertNotRegex(page.split('<div class="prose">')[1].split("</article>")[0], r"(?i)ad\(\)|alert|onerror|srcdoc|<iframe|evil|<svg")
+        self.assertIn('href="https://video.example/1"', page)
+
+
+class FileKindTest(unittest.TestCase):
+    def test_mp3_without_id3(self):
+        sys.path.insert(0, str(SKILL / "scripts"))
+        from import_wordpress import right_kind
+        frame = b"\xff\xfb\x90\x64" + bytes(413)          # MPEG-1、128kbps、44.1kHz。1つ417バイト
+        self.assertTrue(right_kind("a.mp3", frame * 3))
+        self.assertTrue(right_kind("a.mp3", b"ID3" + bytes(20)))
+        for bad in (frame, frame + b"<html>" * 200, b"<html>", b""):
+            self.assertFalse(right_kind("a.mp3", bad))
+
+
+class SkillFileTest(unittest.TestCase):
+    def test_license_travels_with_the_blog(self):
+        self.assertEqual((SKILL / "LICENSE").read_text(), (SKILL / "assets/site/blogkit/LICENSE").read_text())
+
+    def test_skill_md(self):
+        text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        front = yaml.safe_load(text.split("---")[1])
+        self.assertEqual(front["name"], SKILL.name)
+        self.assertRegex(front["name"], r"^[a-z0-9]+(-[a-z0-9]+)*$")
+        self.assertLessEqual(len(front["description"]), 1024)
+        for link in re.findall(r"`((?:references|scripts|assets)/[\w./-]+)`", text):
+            self.assertTrue((SKILL / link).exists(), link)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,41 @@
+# PR では、作れるかだけ確かめる。main に入ったときと定時に公開する。
+# リポジトリの変数 BLOG_DEPLOY が on のときだけ公開する。止めたいときは off にする
+name: ブログを公開する
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"   # 6時間ごと。先の日時にした記事は、時刻を過ぎたあとの回で出る
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blog-${{ github.event_name == 'pull_request' && github.ref || 'live' }}
+  cancel-in-progress: false
+
+jobs:
+  blog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: サイトを作る（問題があれば、ここで止まる）
+        run: python blog.py build
+      - name: サーバーに送る
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.BLOG_DEPLOY == 'on'
+        env:
+          BLOG_FTP_HOST: ${{ secrets.BLOG_FTP_HOST }}
+          BLOG_FTP_USER: ${{ secrets.BLOG_FTP_USER }}
+          BLOG_FTP_PASSWORD: ${{ secrets.BLOG_FTP_PASSWORD }}
+          BLOG_FTP_DIR: ${{ vars.BLOG_FTP_DIR }}
+        run: python -m blogkit.ftp
