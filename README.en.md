@@ -2,9 +2,9 @@
 
 [日本語](README.md) | **English**
 
-A skill that lets an AI agent build a blog without WordPress, then publish and run it from GitHub. It works with any agent that reads the Agent Skills format (`SKILL.md`), such as Claude Code or Codex.
+An Agent Skill for building, publishing, and maintaining standalone static blogs without WordPress. Posts are Markdown files in GitHub, and the published site is plain HTML. It works with any AI agent that reads the Agent Skills format (`SKILL.md`), such as Claude Code or Codex.
 
-**The blog belongs to you.** What you get is a standalone folder: your posts, your settings, and a small Python program. It keeps working even if you delete this skill. You can build it with Claude, write posts with Codex, and restyle it with something else.
+**The blog belongs to you.** What you get is a standalone folder: your posts, your settings, and a small Python program. It keeps working even if you delete this skill. You can switch AI agents at any time: build it with Claude, write posts with Codex, and restyle it with something else.
 
 ## What it does
 
