@@ -1,51 +1,51 @@
-# 記事を書く・直す
+# Write or fix a post
 
-## 記事を足す
+## Add a post
 
-`python blog.py new my-post --title "題名"` で `posts/my-post/index.md` ができる。フォルダの名前がURL（`/my-post/`）になる。
+`python blog.py new my-post --title "Title"` creates `posts/my-post/index.md`. The folder name becomes the URL (`/my-post/`).
 
 ```
 ---
-title: "題名"
-date: 2026-02-01 09:00          # blog.yaml の timezone の時刻。先の日時なら、過ぎてから出る
-updated: 2026-02-10 09:00       # 中身を直したときだけ
-categories: [guide]             # blog.yaml にあるもの。先頭が記事の色になる
-description: "一覧と検索結果に出る説明。空なら本文の初めから作る"
-image: photo.jpg                # 一覧とSNSの画像。空なら本文の最初の画像
-draft: true                     # 公開しない間だけ書く。true か false。空欄では止まる
-url: /2025/03/old-post/         # 前のURLを残すときだけ
+title: "Title"
+date: 2026-02-01 09:00          # in the timezone set in blog.yaml. A future time holds the post until then
+updated: 2026-02-10 09:00       # only when the content was revised
+categories: [guide]             # from blog.yaml. The first one sets the color of the post
+description: "Shown in lists and search results. Taken from the start of the text if empty"
+image: photo.jpg                # for lists and social media. The first image in the text if empty
+draft: true                     # only while the post is held back. true or false; empty stops the build
+url: /2025/03/old-post/         # only to keep an old URL
 ---
 ```
 
-本文は `##` から始める（題名は自動で出る）。写真やPDFは同じフォルダに置き、ファイル名だけで指す。
+Start the text with `##` (the title is added for you). Put photos and PDFs in the same folder and refer to them by file name.
 
-- 写真：`![写真の中身の説明](photo.jpg "写真の下に出す文")`
-- 囲み：`:::conclusion`・`:::point`・`:::note`・`:::warning` で始め、`:::` で閉じる
-- 商品：下の形。リンクに広告の印が付き、記事の頭に広告の断りが出る
+- Photo: `![what the photo shows](photo.jpg "caption under the photo")`
+- Box: start with `:::conclusion`, `:::point`, `:::note`, or `:::warning`, and end with `:::`
+- Product: as below. The link is marked as an ad, and a disclosure appears at the top of the post
 
 ```
 :::product
-name: 商品名
-desc: ひとこと
-spec: 大きさや値段
+name: Product name
+desc: One line about it
+spec: Size or price
 link: https://…
 :::
 ```
 
-広告かどうかは、`:::product` と `blog.yaml` の `affiliate.domains` で見分ける。広告のリンクを普通の文に入れるなら、そのドメインを `domains` に足す。
+A link counts as an ad if it is in `:::product` or its domain is in `affiliate.domains` in `blog.yaml`. If you put an ad link in ordinary text, add its domain to `domains`.
 
-## 進め方
+## Steps
 
-1. **決める**：誰の、どんな困りごとに答えるか。書く人だけが知っている体験や数字は何か。同じ内容の記事が `posts/` にないか。足りないことは、まとめて1回聞く。
-2. **書く**：答えを先に、理由と手順をあとに。本人の言葉は意味を変えずに使う。
-3. **確かめる**：数字・日付・固有名詞・値段を、出典のページで1つずつ見る。確かめられないものは消すか【要確認：…】にする。関係する前の記事にリンクする。
-4. **見せる**：`python blog.py preview`。
-5. **出す**：`draft` を消し、`python blog.py build` を通して、ブランチからPRを出す。公開するかは利用者が決める。
+1. **Decide**: whose problem does the post solve, and which one? What experience or numbers does only the author know? Is there already a similar post in `posts/`? Ask once, in one message, for what is missing.
+2. **Write**: the answer first, then reasons and steps. Use the author's own words without changing their meaning.
+3. **Check**: compare each number, date, name, and price with its source page. Remove what you cannot confirm, or mark it `[CONFIRM: …]`. Link to related earlier posts.
+4. **Show**: `python blog.py preview`.
+5. **Submit**: remove `draft`, get `python blog.py build` to pass, and open a PR from a branch. The user decides whether to publish.
 
-公開した記事を直したら `updated` を書く。誤りの訂正なら、何を直したかを記事の中に一言残す。
+When you revise a published post, set `updated`. If you corrected a mistake, leave a line in the post saying what changed.
 
-## build が止まる理由
+## Why the build stops
 
-作業中の印、ないカテゴリー、ない画像、説明のない画像、開けないリンク、決めたもの以外のHTML（`script`、`style=`、`onclick` など）、`embeds` にないサイトの埋め込み、変わらずに残ったMarkdownの記号、同じURLの重なり。どの記事の何かが全部出るので、まとめて直す。知らない項目、2回書いた項目、空欄の `draft`、開けない動画や音声、固定ページの `date`、ぐるぐる回る転送、行き先のない転送でも止まる。
+Work-in-progress markers, unknown categories, missing images, images without a description, links that do not open, HTML outside the allowed set (`script`, `style=`, `onclick`, and so on), embeds from sites not in `embeds`, leftover Markdown marks, and two pages with the same URL. Unknown settings, settings written twice, an empty `draft`, missing video or audio, `date` on a fixed page, redirect loops, and redirects to nowhere also stop it. Every problem is listed with its post, so fix them together.
 
-`draft: true` の記事は、日時や中身が書きかけでも止まらない。先の日時の記事は、日時が正しければ、中身の間違いでは止まらない（どちらも `preview` で出る）。先頭の `---` の欄そのものが読めないときは、下書きでも止まる。
+A post with `draft: true` does not stop the build even if its date or text is unfinished. A scheduled post with a valid date does not stop it because of mistakes in the text (both show up in `preview`). If the block between the `---` lines cannot be read at all, the build stops even for a draft.

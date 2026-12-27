@@ -1,0 +1,43 @@
+# Settings of the blog. Everything that differs between sites goes here (never keys or passwords)
+
+name: "__NAME__"
+tagline: "__TAGLINE__"          # shown at the top of the home page and in search results
+url: "__URL__"                  # public address. For GitHub Pages, include the subfolder: https://name.github.io/repository
+language: __LANGUAGE__          # uses the text in theme/strings.<this>.yaml (ja / en)
+timezone: __TIMEZONE__          # dates and times of posts are read in this timezone
+
+author:
+  name: "__AUTHOR__"
+  type: Person                  # Person, or Organization for a company or a team
+  bio: ""                       # shown under each post. Leave empty to hide
+  url: /about/                  # page the author box links to
+
+# Categories. The key becomes the URL (/category/notes/). Colors are used for text too, so choose dark ones
+categories:
+  notes:
+    name: "News and notes"
+    description: "News about the site and short notes."
+    color: "#1f5fbf"
+  guide:
+    name: "How to"
+    description: "How to write and publish on this blog."
+    color: "#a8480f"
+
+posts_per_page: 10
+accent: "#1f5fbf"               # color of links and buttons
+image: ""                       # used when a post without an image is shared (example: put /share.png in static/)
+
+# Affiliate links. Posts with :::product or links to these domains show the disclosure before the text
+affiliate:
+  disclosure: "This post contains affiliate links."
+  domains: []                   # example: [af.example.net, amzn.to]
+
+# Work-in-progress markers. The build stops while any of these is left in the text
+markers: ["[FILL IN", "[CONFIRM", "[PHOTO", "[IMAGE", "TODO:", "FIXME:"]
+
+# Sites that posts may embed (videos and so on). Embeds from other sites stop the build
+embeds: [www.youtube.com, www.youtube-nocookie.com]
+
+# Redirects from old URLs to new ones, one per line
+redirects: {}
+#  /old-page/: /new-page/

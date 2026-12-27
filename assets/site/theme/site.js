@@ -1,4 +1,4 @@
-// 検索。JavaScript が動かなくても、記事はリンクから読める
+// 検索。JavaScript が動かなくても、記事はリンクから読める / Search. Posts can be read through links without JavaScript
 (() => {
   const form = document.querySelector(".find");
   if (innerWidth < 1000) document.querySelector(".toc")?.removeAttribute("open");
@@ -18,7 +18,7 @@
     } catch {
       found.textContent = form.dataset.error; hits.replaceChildren(); return;
     }
-    if (q !== input.value.trim()) return; // 読み込みの間に、言葉が変わった
+    if (q !== input.value.trim()) return; // 読み込みの間に、言葉が変わった / the query changed while loading
     const inTitle = p => words.every(w => p.t.includes(w));
     const list = index.filter(p => words.every(w => p.t.includes(w) || p.x.includes(w))).sort((a, b) => inTitle(b) - inTitle(a));
     found.textContent = say(list.length ? form.dataset.found : form.dataset.none, q, list.length);

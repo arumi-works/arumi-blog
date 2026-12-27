@@ -1,58 +1,77 @@
 # arumi-blog
 
-**日本語** | [English](README.en.md)
+**English** | [日本語](README.ja.md)
 
-AIに頼んで、WordPressを使わないブログを作り、GitHubから公開・運営するためのスキルです。Claude Code や Codex など、Agent Skills の形（`SKILL.md`）を読めるAIで使えます。
+An Agent Skill for building, publishing, and maintaining standalone static blogs without WordPress. Posts are Markdown files in GitHub, and the published site is plain HTML. It works with any AI agent that reads the Agent Skills format (`SKILL.md`), such as Claude Code or Codex.
 
-**ブログは、使う人のものです。** できあがるのは、記事と設定と小さなプログラムだけの、独立したフォルダです。このスキルを消しても動き続けます。Claudeで作り、Codexで記事を書き、別のAIで見た目を直す、という使い方もできます。
+[**See a live demo**](https://arumi-blog-demo.arumi-contact.workers.dev/) (in Japanese)
 
-## できること
+![A blog made with the skill: the home page on a computer and a post on a phone](docs/screenshot-en.png)
 
-- 記事・カテゴリー・月別の一覧、サイト内検索、RSS、サイトマップ、目次、関連記事、検索エンジン向けの情報
-- 下書きと、先の日時を決めた公開
-- 公開前の検査（書きかけの印、切れたリンク、ない画像など。見つかれば公開しない）
-- 写真（jpg・png・webp）から、公開用のファイルを作るときに撮影場所などの情報を消す。元の写真には残るので、リポジトリの公開範囲に注意してください
-- 広告のリンクがある記事に、断りを自動で出す
-- WordPressからの取り込み（記事・固定ページ・画像。URLはできるだけそのまま）
-- GitHubからの自動公開（下の表）
-
-| 公開先 | 位置づけ |
-| --- | --- |
-| Cloudflare Workers（静的アセット。Pages ではありません） | 標準 |
-| GitHub Pages | 試験中 |
-| レンタルサーバー（暗号化したFTP） | 実験的 |
-
-## 使い方
-
-このフォルダを、AIのスキル置き場（Claude Code なら `~/.claude/skills/arumi-blog/`）に置いて、頼みます。
-
-> 観葉植物の育て方のブログを作って。Cloudflareで公開したい。
-
-AIなしでも動きます。
+Install it for Claude Code with one command:
 
 ```
-python scripts/new_site.py ~/my-blog --name "わたしのブログ" --url https://blog.example.net
+git clone https://github.com/kshooto-cmyk/arumi-blog ~/.claude/skills/arumi-blog
+```
+
+**The blog belongs to you.** What you get is a standalone folder: your posts, your settings, and a small Python program. It keeps working even if you delete this skill. You can switch AI agents at any time: build it with Claude, write posts with Codex, and restyle it with something else.
+
+## What it does
+
+- Posts, category and monthly archives, site search, RSS, a sitemap, tables of contents, related posts, and structured data for search engines
+- Drafts and scheduled posts
+- Checks before publishing. Leftover work-in-progress markers, broken links, or missing images stop the build, and nothing goes live
+- Removes location and other metadata from photos (jpg, png, webp) in the published files. The originals in your repository still contain it, so be careful about who can see the repository
+- Adds a disclosure automatically to posts that contain affiliate links
+- Imports posts, pages, and images from WordPress, keeping the same URLs where possible
+- Publishes automatically from GitHub:
+
+| Destination | Status |
+| --- | --- |
+| Cloudflare Workers (static assets, not Cloudflare Pages) | Standard |
+| GitHub Pages | In testing |
+| Shared hosting over encrypted FTP (FTPS) | Experimental |
+
+There are no comments, memberships, or shopping carts, and no admin screen.
+
+## Languages
+
+The blog, its sample posts and settings, the program's messages, and the agent's instructions all come in English and Japanese. Choose with `--language` when you create the blog. Comments inside the program are in Japanese.
+
+To blog in another language, copy and translate one file, `theme/strings.en.yaml`. The program's messages are then in English.
+
+## Getting started
+
+After installing it with the command at the top, ask your agent (for agents other than Claude Code, put the folder where that agent looks for skills):
+
+> Build me an English blog about growing houseplants. I want to publish it on Cloudflare.
+
+It also works without an AI:
+
+```
+python scripts/new_site.py ~/my-blog --name "My Blog" --url https://blog.example.net --language en --timezone America/New_York
 cd ~/my-blog
 python -m pip install -r requirements.txt
 python blog.py preview
 ```
 
-Python 3.11 以上が要ります。
+Requires Python 3.11 or later.
 
-## どこまで試したか
+## What has been tested
 
-- v0.1.0 を本物で動かした（2026年12月）：GitHub Actions から Cloudflare への公開と、公開したサイトでの表示、検索用のデータ、転送。検索の画面操作は、公開前の試作版で確かめた
-- 手元でだけ試した（試験中）：WordPressからの取り込み、レンタルサーバーへの送信、GitHub Pages への公開
+- v0.1.0, for real (December 2026): publishing from GitHub Actions to Cloudflare, then pages, search data, and redirects on the published site. Using the search box was checked on a pre-release build
+- v0.2.0 (English support), locally only: the full test suite, and building a blog in each language
+- Locally only (in testing): importing from WordPress, uploading to shared hosting, and publishing to GitHub Pages
 
-試験中のものは、控えを取り、試しの場所で確かめてから使ってください。
+For anything still in testing, make a backup and try it somewhere safe first.
 
-## 確かめる
+## Running the tests
 
 ```
 python -m pip install -r assets/site/requirements.txt
 python -m unittest discover tests
 ```
 
-## ライセンス
+## License
 
-[MIT](LICENSE)。作ったブログの記事や写真は、書いた人のものです。ブログに入る `blogkit/` と `theme/` などの仕組みはMITなので、`blogkit/LICENSE` を残してください。
+[MIT](LICENSE), © 2026 arumi LLC (合同会社アルミ). The posts and photos on your blog are yours. The parts that ship with it, such as `blogkit/` and `theme/`, are MIT-licensed, so keep `blogkit/LICENSE` in place.

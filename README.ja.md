@@ -1,0 +1,75 @@
+# arumi-blog
+
+[English](README.md) | **日本語**
+
+AIに頼んで、WordPressを使わないブログを作り、GitHubから公開・運営するためのスキルです。Claude Code や Codex など、Agent Skills の形（`SKILL.md`）を読めるAIで使えます。
+
+[**見本のブログを見る**](https://arumi-blog-demo.arumi-contact.workers.dev/)
+
+![このスキルで作ったブログ。パソコンのトップページと、スマホの記事ページ](docs/screenshot-ja.png)
+
+Claude Code なら、1行で入ります。
+
+```
+git clone https://github.com/kshooto-cmyk/arumi-blog ~/.claude/skills/arumi-blog
+```
+
+**ブログは、使う人のものです。** できあがるのは、記事と設定と小さなプログラムだけの、独立したフォルダです。このスキルを消しても動き続けます。Claudeで作り、Codexで記事を書き、別のAIで見た目を直す、という使い方もできます。
+
+## できること
+
+- 記事・カテゴリー・月別の一覧、サイト内検索、RSS、サイトマップ、目次、関連記事、検索エンジン向けの情報
+- 下書きと、先の日時を決めた公開
+- 公開前の検査（書きかけの印、切れたリンク、ない画像など。見つかれば公開しない）
+- 写真（jpg・png・webp）から、公開用のファイルを作るときに撮影場所などの情報を消す。元の写真には残るので、リポジトリの公開範囲に注意してください
+- 広告のリンクがある記事に、断りを自動で出す
+- WordPressからの取り込み（記事・固定ページ・画像。URLはできるだけそのまま）
+- GitHubからの自動公開（下の表）
+
+| 公開先 | 位置づけ |
+| --- | --- |
+| Cloudflare Workers（静的アセット。Pages ではありません） | 標準 |
+| GitHub Pages | 試験中 |
+| レンタルサーバー（暗号化したFTP） | 実験的 |
+
+## 言語
+
+ブログの画面、見本の記事と設定、プログラムのメッセージ、AI向けの手順書は、日本語と英語の両方があります。ブログを作るときに `--language` で選びます（省くと日本語）。プログラムの中の説明は日本語です。
+
+ほかの言語で書くときは、`theme/strings.en.yaml` を写して訳します。プログラムのメッセージは英語で出ます。
+
+## 使い方
+
+上の1行で入れてから、AIに頼みます（Claude Code のほかでは、そのAIのスキル置き場にこのフォルダを置きます）。
+
+> 観葉植物の育て方のブログを作って。Cloudflareで公開したい。
+
+AIなしでも動きます。
+
+```
+python scripts/new_site.py ~/my-blog --name "わたしのブログ" --url https://blog.example.net
+cd ~/my-blog
+python -m pip install -r requirements.txt
+python blog.py preview
+```
+
+Python 3.11 以上が要ります。
+
+## どこまで試したか
+
+- v0.1.0 を本物で動かした（2026年12月）：GitHub Actions から Cloudflare への公開と、公開したサイトでの表示、検索用のデータ、転送。検索の画面操作は、公開前の試作版で確かめた
+- v0.2.0（英語への対応）は、手元でだけ確かめた：テスト一式と、日本語と英語それぞれでのブログ作り
+- 手元でだけ試した（試験中）：WordPressからの取り込み、レンタルサーバーへの送信、GitHub Pages への公開
+
+試験中のものは、控えを取り、試しの場所で確かめてから使ってください。
+
+## 確かめる
+
+```
+python -m pip install -r assets/site/requirements.txt
+python -m unittest discover tests
+```
+
+## ライセンス
+
+[MIT](LICENSE)。作ったブログの記事や写真は、書いた人のものです。ブログに入る `blogkit/` と `theme/` などの仕組みはMITなので、`blogkit/LICENSE` を残してください。

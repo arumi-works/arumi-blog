@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""ブログを作る・見る・記事を足す。
+"""ブログを作る・見る・記事を足す。 / Build, look at, and add to the blog.
 
-    python blog.py new 記事のURL名 --title "題名"   下書きを1本足す
-    python blog.py preview                          下書きも入れて作り、手元で見る（preview/）
-    python blog.py build                            公開する形を作る（dist/）。問題があれば作らずに止まる
+    python blog.py new my-post --title "題名"   下書きを1本足す / add a draft post
+    python blog.py preview                      下書きも入れて作り、手元で見る（preview/） / build with drafts and look at it locally
+    python blog.py build                        公開する形を作る（dist/）。問題があれば作らずに止まる / build for publishing; stops if anything is wrong
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 from blogkit.config import BlogError, load_config
 from blogkit.content import SLUG
 from blogkit.output import build
+from blogkit.say import say, use_blog
 
 ROOT = Path(__file__).resolve().parent
 
@@ -49,28 +50,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 def new(slug: str, title: str) -> None:
     cfg = load_config(ROOT)
     if not SLUG.fullmatch(slug):
-        raise BlogError([f"「{slug}」はURL名に使えません。文字・数字・ハイフンだけにしてください"])
+        raise BlogError([say(f"「{slug}」はURL名に使えません。文字・数字・ハイフンだけにしてください", f"\"{slug}\" does not work in a URL. Use only letters, digits and hyphens")])
     folder = ROOT / "posts" / slug
     if folder.exists():
-        raise BlogError([f"posts/{slug} はもうあります"])
+        raise BlogError([say(f"posts/{slug} はもうあります", f"posts/{slug} already exists")])
     folder.mkdir(parents=True)
     now = dt.datetime.now(cfg.tz)
     (folder / "index.md").write_text(
         f"---\ntitle: {json.dumps(title, ensure_ascii=False)}\ndate: {now:%Y-%m-%d %H:%M}\n"
         f"categories: [{next(iter(cfg.categories))}]\ndescription: \"\"\ndraft: true\n---\n\n", encoding="utf-8")
-    print(f"posts/{slug}/index.md を作りました。書き終えたら draft の行を消すと、次の build から公開されます")
+    print(say(f"posts/{slug}/index.md を作りました。書き終えたら draft の行を消すと、次の build から公開されます", f"Created posts/{slug}/index.md. When it is ready, delete the draft line and the next build will include it"))
 
 
 def main() -> int:
+    use_blog(ROOT)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    n = sub.add_parser("new", help="下書きを1本足す")
+    n = sub.add_parser("new", help=say("下書きを1本足す", "add a draft post"))
     n.add_argument("slug")
     n.add_argument("--title", required=True)
-    p = sub.add_parser("preview", help="下書きも入れて手元で見る")
+    p = sub.add_parser("preview", help=say("下書きも入れて手元で見る", "look at the blog locally, drafts included"))
     p.add_argument("--port", type=int, default=8000)
-    p.add_argument("--no-serve", action="store_true", help="作るだけで、サーバーは動かさない")
-    sub.add_parser("build", help="公開する形を作る")
+    p.add_argument("--no-serve", action="store_true", help=say("作るだけで、サーバーは動かさない", "only build, do not start the server"))
+    sub.add_parser("build", help=say("公開する形を作る", "build the site for publishing"))
     args = ap.parse_args()
     try:
         if args.cmd == "new":
@@ -83,10 +85,10 @@ def main() -> int:
             if not args.no_serve:
                 handler = functools.partial(Handler, directory=str(ROOT / "preview"))
                 with http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
-                    print(f"{local}/ で見られます（Ctrl+C で終わる。直したら、もう一度 preview を動かす）", flush=True)
+                    print(say(f"{local}/ で見られます（Ctrl+C で終わる。直したら、もう一度 preview を動かす）", f"Open {local}/ (Ctrl+C to stop; run preview again after changes)"), flush=True)
                     server.serve_forever()
     except BlogError as err:
-        print(f"止めました。直すところが{len(err.problems)}件あります。", *(f"- {x}" for x in err.problems), sep="\n", file=sys.stderr)
+        print(say(f"止めました。直すところが{len(err.problems)}件あります。", f"Stopped. {len(err.problems)} thing(s) to fix."), *(f"- {x}" for x in err.problems), sep="\n", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         print()
