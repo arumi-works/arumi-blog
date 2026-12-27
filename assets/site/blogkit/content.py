@@ -48,6 +48,11 @@ class Entry:
     assets: dict[str, Path] = field(default_factory=dict)   # サイト内のパス → 元のファイル
 
 
+def usable(slug: str) -> bool:
+    """記事や固定ページの名前（URL）に使えるか。一覧などの自動で作るページとぶつかる名前は使えない。"""
+    return bool(SLUG.fullmatch(slug)) and slug not in RESERVED and not re.fullmatch(r"\d{4}", slug)
+
+
 def _date(value: str, cfg: Config) -> dt.datetime:
     d = dt.datetime.fromisoformat(value.strip())
     return d.astimezone(cfg.tz) if d.tzinfo else d.replace(tzinfo=cfg.tz)
@@ -227,8 +232,8 @@ def _entry(kind: str, slug: str, source: Path, cfg: Config, now: dt.datetime, pr
         odd -= {"date", "updated"}
     if odd:
         problems.append(say(f"知らない項目があります：{'・'.join(sorted(odd))}（使えるのは {'・'.join(sorted(KEYS | EXTRA[kind]))}）", f"Unknown setting: {', '.join(sorted(odd))} (available: {', '.join(sorted(KEYS | EXTRA[kind]))})"))
-    if not SLUG.fullmatch(slug) or slug in RESERVED or re.fullmatch(r"\d{4}", slug):
-        problems.append(say("フォルダ（ファイル）の名前がURLに使えません。文字・数字・ハイフンだけにし、category・page・search・media・feed・4桁の年は避けてください", "The folder (or file) name does not work in a URL. Use only letters, digits and hyphens, and avoid category, page, search, media, feed and 4-digit years"))
+    if not usable(slug):
+        problems.append(say("フォルダ（ファイル）の名前がURLに使えません。文字・数字・ハイフンだけにし、category・page・search・static・media・feed・4桁の年は避けてください", "The folder (or file) name does not work in a URL. Use only letters, digits and hyphens, and avoid category, page, search, static, media, feed and 4-digit years"))
     lists = [k for k, v in meta.items() if k != "categories" and not isinstance(v, str)]
     if lists:
         raise ValueError(say(f"{'・'.join(lists)} には、文字を1つだけ書いてください", f"{', '.join(lists)} must be a single piece of text"))

@@ -24,7 +24,8 @@ from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 import yaml
-from PIL import Image
+from PIL import Image, ImageSequence
+from PIL.PngImagePlugin import PngInfo
 
 SKILL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL / "assets" / "site"))
@@ -139,6 +140,63 @@ class BuildTest(SiteCase):
         with Image.open(self.root / "dist/media/photo/a.jpg") as im:
             self.assertEqual((im.size, len(im.getexif())), ((20, 40), 0))
         self.assertRegex(self.read("photo/index.html"), r'height="40"[^>]*width="20"|width="20"[^>]*height="40"')
+
+    def test_metadata_is_removed_from_every_kind_of_photo(self):
+        d = self.post("photo", "本文です。")
+        exif = Image.Exif()
+        exif[0x010F] = "SECRET"
+        exif.get_ifd(0x8825)[1] = "N"
+        xmp = b'<x:xmpmeta xmlns:x="adobe:ns:meta/">SECRET</x:xmpmeta>'
+        text = PngInfo()
+        text.add_text("Comment", "SECRET")
+        text.add_itxt("XML:com.adobe.xmp", xmp.decode())
+        a, *more = (Image.new("RGB", (40, 20), c) for c in ("red", "blue", "green"))
+        moving = dict(save_all=True, append_images=more, duration=[100, 200, 300], loop=2)
+        a.save(d / "still.webp", exif=exif, xmp=xmp, lossless=True)
+        a.save(d / "moving.webp", exif=exif.tobytes(), xmp=xmp, lossless=True, **moving)
+        a.save(d / "still.png", pnginfo=text)
+        a.save(d / "moving.png", exif=exif.tobytes(), pnginfo=text, **moving)
+        a.save(d / "comment.jpg", comment=b"SECRET")
+        a.save(d / "phone.jpg", format="MPO", exif=exif.tobytes(), save_all=True, append_images=more[:1])     # 2枚目の画像が入ったスマホの写真
+        names = ("still.webp", "moving.webp", "still.png", "moving.png", "comment.jpg", "phone.jpg")
+        self.post("photo", "\n\n".join(f"![x]({n})" for n in names))
+        self.build()
+
+        def frames(path):
+            with Image.open(path) as im:
+                return im.info.get("loop"), [(f.convert("RGB").tobytes(), f.info.get("duration")) for f in ImageSequence.Iterator(im)]
+        for n in names:
+            with self.subTest(n=n):
+                self.assertIn(b"SECRET", (d / n).read_bytes())
+                out = self.root / "dist/media/photo" / n
+                self.assertNotIn(b"SECRET", out.read_bytes())
+                with Image.open(out) as im:
+                    self.assertEqual((len(im.getexif()), im.size), (0, (40, 20)))
+                if not n.endswith(".jpg"):
+                    self.assertEqual(frames(out), frames(d / n))
+        with Image.open(self.root / "dist/media/photo/phone.jpg") as im:
+            self.assertEqual(im.format, "JPEG")
+
+    def test_disclosure_on_fixed_pages(self):
+        self.config("domains: []", "domains: [af.example.org]")
+        f = self.root / "pages/about.md"
+        plain = f.read_text(encoding="utf-8")
+        self.build()
+        self.assertNotIn('class="disclosure"', self.read("about/index.html"))
+        for link in ("[買う](https://af.example.org/a)", ":::product\nname: x\nlink: https://example.org/a\n:::"):
+            f.write_text(f"{plain}\n{link}\n", encoding="utf-8")
+            self.build()
+            self.assertEqual(self.read("about/index.html").count("アフィリエイト広告が含まれています"), 1)
+
+    def test_new_refuses_names_that_cannot_be_published(self):
+        def new(slug):
+            return subprocess.run([sys.executable, "blog.py", "new", slug, "--title", "x"], cwd=self.root, capture_output=True, text=True,
+                                  encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
+        for slug in ("2026", "category", "page", "search", "static", "media", "feed", "a/b", "-x"):
+            with self.subTest(slug=slug):
+                self.assertNotEqual(new(slug).returncode, 0)
+                self.assertFalse((self.root / "posts" / slug).exists())
+        self.assertEqual(new("2026-review").returncode, 0)
 
     def test_affiliate_links_are_labelled(self):
         self.config("domains: []", "domains: [af.example.org]")

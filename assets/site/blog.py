@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 from blogkit.config import BlogError, load_config
-from blogkit.content import SLUG
+from blogkit.content import usable
 from blogkit.output import build
 from blogkit.say import say, use_blog
 
@@ -49,8 +49,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def new(slug: str, title: str) -> None:
     cfg = load_config(ROOT)
-    if not SLUG.fullmatch(slug):
-        raise BlogError([say(f"「{slug}」はURL名に使えません。文字・数字・ハイフンだけにしてください", f"\"{slug}\" does not work in a URL. Use only letters, digits and hyphens")])
+    if not usable(slug):
+        raise BlogError([say(f"「{slug}」はURL名に使えません。文字・数字・ハイフンだけにし、category・page・search・static・media・feed・4桁の年は避けてください", f"\"{slug}\" does not work in a URL. Use only letters, digits and hyphens, and avoid category, page, search, static, media, feed and 4-digit years")])
     folder = ROOT / "posts" / slug
     if folder.exists():
         raise BlogError([say(f"posts/{slug} はもうあります", f"posts/{slug} already exists")])
