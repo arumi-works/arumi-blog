@@ -348,6 +348,24 @@ class BuildTest(SiteCase):
         f.write_text(good.replace("domains: []", "domains: example.org"), encoding="utf-8")
         self.stops("domains")
 
+    def test_wrong_types_are_explained(self):
+        f = self.root / "blog.yaml"
+        good = yaml.load(f.read_text(encoding="utf-8"), yaml.BaseLoader)
+        for key in ("name", "description", "color"):
+            for value in (["x"], {"a": "b"}, []):
+                with self.subTest(key=key, value=value):
+                    bad = json.loads(json.dumps(good))
+                    bad["categories"]["guide"][key] = value
+                    f.write_text(yaml.safe_dump(bad, allow_unicode=True), encoding="utf-8")
+                    self.stops("guide", key)
+        for url in ("https://[x", "https://blog.example.net:x"):
+            f.write_text(yaml.safe_dump({**good, "url": url}, allow_unicode=True), encoding="utf-8")
+            self.stops("url")
+        f.write_text(yaml.safe_dump(good, allow_unicode=True), encoding="utf-8")
+        for value in ([["guide"]], [{"a": "b"}], {"a": "b"}):
+            self.post("bad", categories=value)
+            self.stops("posts/bad/index.md", "categories")
+
     def test_embed_address_tricks_stop(self):
         ok = "https://www.youtube.com"
         for src in ("https://evil.example\\@www.youtube.com/embed/x", "https://evil@www.youtube.com/x", f"{ok}:8443/x", f"{ok}\\x", "/\\evil.example/x",

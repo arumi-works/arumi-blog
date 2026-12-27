@@ -141,7 +141,11 @@ def load_config(root: Path, preview_url: str = "") -> Config:
         problems.append(say("blog.yaml の name（ブログの名前）が空です", "name (the name of the blog) in blog.yaml is empty"))
 
     url = (preview_url or str(raw.get("url", ""))).strip().rstrip("/")
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+        parts.port                          # 数でない番号は、ここで ValueError になる
+    except ValueError:
+        parts = urlsplit("")
     if parts.scheme not in ("http", "https") or not parts.netloc or parts.query or parts.fragment:
         problems.append(say("blog.yaml の url は https:// から始まる公開先のURLにしてください", "url in blog.yaml must be the address of the published blog, starting with https://"))
     elif not preview_url and parts.hostname in ("example.com", "www.example.com"):
@@ -170,13 +174,17 @@ def load_config(root: Path, preview_url: str = "") -> Config:
     categories: dict[str, dict] = {}
     for slug, value in section("categories", dict).items():
         value = value if isinstance(value, dict) else {}
+        wrong = [k for k in ("name", "description", "color") if not isinstance(value.get(k, ""), str)]
+        if wrong:
+            problems.append(say(f"カテゴリー「{slug}」の {'・'.join(wrong)} には、文字を1つだけ書いてください", f"{', '.join(wrong)} of category \"{slug}\" must be a single piece of text"))
+            continue
         color = value.get("color") or accent
         if not re.fullmatch(r"[\w-]+", slug) or not value.get("name"):
             problems.append(say(f"blog.yaml のカテゴリー「{slug}」には、URLに使える名前と name が要ります", f"Category \"{slug}\" in blog.yaml needs a key that works in a URL, and a name"))
         if not COLOR.fullmatch(color):
             problems.append(say(f"カテゴリー「{slug}」の color は #1f5fbf の形にしてください", f"color of category \"{slug}\" must look like #1f5fbf"))
         categories[slug] = {"slug": slug, "name": value.get("name", ""), "description": value.get("description", ""), "color": color}
-    if not categories:
+    if not section("categories", dict):
         problems.append(say("blog.yaml の categories に、1つ以上のカテゴリーを書いてください", "categories in blog.yaml needs at least one category"))
     if not COLOR.fullmatch(accent):
         problems.append(say("blog.yaml の accent は #1f5fbf の形にしてください", "accent in blog.yaml must look like #1f5fbf"))

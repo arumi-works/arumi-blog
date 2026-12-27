@@ -256,6 +256,7 @@ def _entry(kind: str, slug: str, source: Path, cfg: Config, now: dt.datetime, pr
             problems.append(say("updated が date より前です", "updated is earlier than date"))
         cats = meta.get("categories") or []
         cats = cats if isinstance(cats, list) else [cats]
+        cats = [c if isinstance(c, str) else str(c) for c in cats]
         unknown = [c for c in cats if c not in cfg.categories]
         if unknown or not cats:
             problems.append(say(f"categories は blog.yaml にあるもの（{'・'.join(cfg.categories)}）から選んでください" + (f"：{'・'.join(unknown)}" if unknown else ""), f"categories must come from blog.yaml ({', '.join(cfg.categories)})" + (f": {', '.join(unknown)}" if unknown else "")))
