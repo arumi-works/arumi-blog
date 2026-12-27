@@ -21,6 +21,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
+from urllib.parse import parse_qs, urlsplit
 
 import yaml
 from PIL import Image
@@ -560,15 +561,20 @@ class FakeWordPress(http.server.BaseHTTPRequestHandler):
         item = lambda i, slug, link, body, **kw: {"id": i, "slug": slug, "link": base + link, "date": "2025-03-04T05:06:07", "modified": "2025-04-01T00:00:00",
                                                   "title": {"rendered": "A &amp; B"}, "content": {"rendered": body, "protected": False}, **kw}
         body = f'<h1>x</h1><p>本文 <a href="{base}/about-us/">紹介</a></p><img src="{base}/wp-content/uploads/a.png" srcset="b.png 2x"><script>ad()</script>'
+        body += '<a name="mark"></a><a href="#mark">目印へ</a><a href="/news?x=1#y">末尾に / のないリンク</a><a href="/?p=6">番号のリンク</a>'
         body += ('<img src="/wp-content/uploads/a.png" onerror="alert(1)"><svg onload="alert(1)"></svg><iframe src="https://video.example/1"></iframe>'
                  '<iframe srcdoc="alert(1)"></iframe><meta http-equiv="refresh" content="0;url=https://evil.example"><a href="javascript:alert(1)">x</a>'
                  '<img src="/wp-content/uploads/moved.png"><img src="/wp-content/uploads/fake.png"><a href="/wp-content/uploads/a.svg">svg</a>'
                  '<img src="/wp-content/uploads/%2e%2e/%2e%2e/%2e%2e/out.png">')
         data = {
             "/wp-json/wp/v2/categories": [{"id": 5, "slug": "%e9%9b%bb%e6%b0%97", "name": "電気 &amp; 水", "link": f"{base}/topics/denki/"}],
-            "/wp-json/wp/v2/posts": [item(1, "one", "/2025/03/one/", body, categories=[5]), item(2, "two", "/two/", "<p>前の番号のURL</p>", categories=[5]),
-                                     item(4, "news", "/news", "<p>末尾に / がない</p>", categories=[5]), item(5, "deep", "/2024/deep", "<p>x</p>", categories=[5])],
-            "/wp-json/wp/v2/pages": [item(3, "about-us", "/about-us/", "<p>紹介</p>")]}
+            "/wp-json/wp/v2/posts": [item(1, "one", "/2025/03/one/", body, categories=[5],
+                                          _embedded={"wp:featuredmedia": [{"source_url": f"{base}/wp-content/uploads/top.png"}]}), item(2, "two", "/two/", "<p>前の番号のURL</p>", categories=[5]),
+                                     item(4, "news", "/news", "<p id=\"y\">末尾に / がない</p>", categories=[5]), item(5, "deep", "/2024/deep", "<p>x</p>", categories=[5]),
+                                     item(6, "number", "/?p=6", "<p>番号のURL</p>", categories=[5])],
+            "/wp-json/wp/v2/pages": [item(3, "about-us", "/about-us/", "<p>紹介</p>"), item(7, "list", "/list.html", "\n")]}
+        if self.server.plain:                # パーマリンクが「基本」のサイト
+            path = "/wp-json" + parse_qs(urlsplit(self.path).query).get("rest_route", [""])[0] if path == "/" else path.replace("/wp-json", "/none")
         if path in data:
             out, kind = json.dumps(data[path]).encode(), "application/json"
         elif path == "/wp-content/uploads/moved.png":
@@ -577,7 +583,7 @@ class FakeWordPress(http.server.BaseHTTPRequestHandler):
             return self.end_headers()
         elif path == "/wp-content/uploads/fake.png":
             out, kind = b"<html>x</html>", "image/png"
-        elif path in ("/wp-content/uploads/a.png", "/secret.png"):
+        elif path in ("/wp-content/uploads/a.png", "/wp-content/uploads/top.png", "/secret.png"):
             self.server.seen.append(path)
             out, kind = (SKILL / "assets/site/posts/writing-guide/sample.png").read_bytes(), "image/png"
         else:
@@ -593,7 +599,7 @@ class ImportTest(SiteCase):
     def test_import_then_build(self):
         inner, server = (http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeWordPress) for _ in range(2))
         for x in (inner, server):
-            x.seen, x.inner = [], f"http://127.0.0.1:{inner.server_port}"
+            x.seen, x.plain, x.inner = [], False, f"http://127.0.0.1:{inner.server_port}"
             threading.Thread(target=x.serve_forever, daemon=True).start()
             self.addCleanup(x.server_close)
             self.addCleanup(x.shutdown)
@@ -603,7 +609,7 @@ class ImportTest(SiteCase):
         for note in ("script を外した", "埋め込みを外した", "ほかのサイトへの転送", "fake.png（種類と中身が合わない", "a.svg（取り込まない種類", "out.png"):
             self.assertIn(note, report)
         self.assertEqual(inner.seen, [])     # 転送先の内部サーバーには、つないでいない
-        self.assertEqual([f.name for f in (self.root / "static").rglob("*.png")], ["a.png"])
+        self.assertEqual({f.name for f in (self.root / "static").rglob("*.png")}, {"a.png", "top.png"})
         blocks = [yaml.safe_load(b) for b in re.findall(r"```yaml\n(.*?)```", report, re.S)]
         self.assertEqual(blocks[1]["redirects"], {"/topics/denki/": "/category/電気/"})
         self.config("categories:\n", "categories:\n" + "\n".join(re.search(r"categories:\n(.*?)\n```", report, re.S)[1].splitlines()) + "\n")
@@ -618,10 +624,25 @@ class ImportTest(SiteCase):
         page = self.read("2025/03/one/index.html")
         self.assertIn("A &amp; B", page)
         self.assertIn('href="/about-us/"', page)
+        for part in ('<a id="mark"', 'href="/news/?x=1#y"', 'href="/number/"', 'uploads/top.png"'):
+            self.assertIn(part, page)
+        self.assertFalse((self.root / "pages/list.html").exists())
+        self.assertIn("pages/list：本文が空", report)
         self.assertIn('src="/wp-content/uploads/a.png"', page)
         self.assertNotIn("srcset", page)
         self.assertNotRegex(page.split('<div class="prose">')[1].split("</article>")[0], r"(?i)ad\(\)|alert|onerror|srcdoc|<iframe|evil|<svg")
         self.assertIn('href="https://video.example/1"', page)
+
+
+    def test_plain_permalinks(self):
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeWordPress)
+        server.seen, server.plain, server.inner = [], True, "http://127.0.0.1:1"
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        got = run("import_wordpress.py", f"http://127.0.0.1:{server.server_port}", "--into", self.root)
+        self.assertEqual(got.returncode, 0, got.stderr)
+        self.assertIn("番号のURL", (self.root / "posts/number/index.html").read_text(encoding="utf-8"))
 
 
 class FileKindTest(unittest.TestCase):

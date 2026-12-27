@@ -44,6 +44,8 @@ MAGIC = {"pdf": (0, b"%PDF-"), "zip": (0, b"PK"), "docx": (0, b"PK"), "xlsx": (0
 # リンク先がファイルに見えるもの。PICTURES と MAGIC と mp3 のほかの種類（svg など）は取り込まず、報告する
 FILES = re.compile(r"\.(?:jpe?g|png|gif|webp|avif|svg|pdf|zip|mp3|mp4|csv|xlsx?|docx?|pptx?|txt|html?|js|xml|json)$", re.I)
 
+NO_SLASH = re.compile(r"(?:/[\w.~-]+)*/[\w~-]+")     # 末尾に / のない、記事のURL
+
 
 def place(url: str) -> tuple[str, int]:
     """同じサイトかを比べるための、ドメインと番号。www の有無と、http から https への違いは同じとみなす。"""
@@ -61,6 +63,10 @@ class SameSite(urllib.request.HTTPRedirectHandler):
         if urlsplit(req.full_url).scheme == "https" and urlsplit(newurl).scheme != "https":
             raise ValueError(say("暗号化しない接続への転送なので止めた", "stopped at a redirect to an unencrypted address"))
         return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def slug_of(p: dict) -> str:
+    return re.sub(r"[^\w-]+", "-", unquote(p["slug"])).strip("-_") or f"post-{p['id']}"
 
 
 def is_mp3(data: bytes) -> bool:
@@ -111,6 +117,8 @@ class Importer:
         self.opener = urllib.request.build_opener(SameSite)
         self.notes: list[str] = []
         self.saved: dict[str, bool] = {}
+        self.known: dict[str, str] = {}    # 取り込む記事と固定ページの、前のURL → 本文のリンクに書くURL
+        self.api = f"{self.base}/wp-json/wp/v2/%s?"
 
     def get(self, url: str, limit: int):
         parts = urlsplit(url)
@@ -121,10 +129,19 @@ class Importer:
                 raise ValueError(say(f"大きすぎる（{limit / MB:.0f}MBまで）", f"too large (limit {limit / MB:.0f} MB)"))
             return data, resp.headers
 
+    def find_api(self) -> None:
+        """パーマリンクが「基本」（?p=1 の形）のサイトには /wp-json/ がないので、同じものを ?rest_route= で読む。"""
+        try:
+            json.loads(self.get(f"{self.api % 'categories'}per_page=1", MAX_ANSWER)[0])
+        except (urllib.error.HTTPError, ValueError) as err:
+            if isinstance(err, urllib.error.HTTPError) and err.code != 404:
+                raise                       # 閉じてあるもの（401・403）は、よけて通らない
+            self.api = f"{self.base}/?rest_route=/wp/v2/%s&"
+
     def items(self, kind: str) -> list[dict]:
         got, page, last = [], 1, 1
         while page <= last:
-            data, headers = self.get(f"{self.base}/wp-json/wp/v2/{kind}?per_page=100&page={page}", MAX_ANSWER)
+            data, headers = self.get(f"{self.api % kind}per_page=100&page={page}&_embed=wp:featuredmedia", MAX_ANSWER)
             got += json.loads(data)
             last = int(headers.get("X-WP-TotalPages") or 1)
             if last > MAX_PAGES:
@@ -169,6 +186,18 @@ class Importer:
             self.notes.append(say(f"{where}：ファイルを取り込まなかった：{path}（{err}）", f"{where}: file not imported: {path} ({err})"))
         return self.saved[path]
 
+    def featured(self, p: dict, where: str) -> str:
+        """アイキャッチ画像。一覧とSNSで使う image に書くパスを返す。"""
+        url = ((p.get("_embedded") or {}).get("wp:featuredmedia") or [{}])[0].get("source_url")
+        if not url:
+            return ""
+        path = self.local(urljoin(p["link"], url))
+        if path is None:
+            self.notes.append(say(f"{where}：アイキャッチ画像がほかのサイトにあるので、取り込まなかった：{url[:120]}", f"{where}: the featured image is on another site, so it was not imported: {url[:120]}"))
+            return ""
+        path = path.split("?")[0].split("#")[0]
+        return path if self.fetch_file(path, where) else ""
+
     def tidy(self, body: str, link: str, where: str) -> str:
         soup = BeautifulSoup(body, "html.parser")
         for tag in soup.find_all(["iframe", "embed", "object"]):       # 動画などの埋め込みは、リンクに変えて報告する
@@ -196,6 +225,8 @@ class Importer:
             dropped.update(k for k in tag.attrs if k.lower().startswith("on") or k == "srcdoc")
         if dropped:
             self.notes.append(say(f"{where}：使えないHTMLを外した：{'・'.join(sorted(dropped))[:120]}", f"{where}: removed HTML that is not allowed: {', '.join(sorted(dropped))[:120]}"))
+        for a in soup.find_all("a", attrs={"name": True}):       # 昔の書き方の、ページの中の目印
+            a["id"] = a.get("id") or a["name"]
         for h in soup.find_all("h1"):
             h.name = "h2"
         for tag in soup.find_all(["img", "a", "source", "video", "audio"]):
@@ -217,7 +248,12 @@ class Importer:
                 if tag.name == "img" and not tag[key].startswith("data:"):
                     self.notes.append(say(f"{where}：ほかのサイトの画像を使っている：{tag[key][:120]}", f"{where}: uses an image from another site: {tag[key][:120]}"))
                 continue
-            if tag.name != "a" or FILES.search(path.split("?")[0].split("#")[0]):
+            whole, _, mark = path.partition("#")
+            page, _, query = whole.partition("?")
+            new = self.known.get(whole) or (self.known.get(page) or self.known.get(page + "/") if page != "/" else None)
+            if tag.name == "a" and new:
+                path = new + (f"?{query}" if query and whole not in self.known else "") + (f"#{mark}" if mark else "")
+            elif tag.name != "a" or FILES.search(path.split("?")[0].split("#")[0]):
                 if not self.fetch_file(path, where) and tag.name == "img":
                     tag.decompose()
                     continue
@@ -250,21 +286,27 @@ class Importer:
         return True
 
     def run(self) -> str:
+        self.find_api()
         cats = {c["id"]: c for c in self.items("categories")}
         slugs = {i: re.sub(r"[^\w-]+", "-", unquote(c["slug"])).strip("-") or f"category-{i}" for i, c in cats.items()}
         made = {"posts": 0, "pages": 0}
         used: set[int] = set()
         moves: list[str] = []
+        found = {kind: self.items(kind) for kind in made}
+        for p in (p for ps in found.values() for p in ps if not p["content"].get("protected")):
+            old = (self.local(p["link"]) or "").split("#")[0]
+            if old:
+                self.known[old] = f"/{slug_of(p)}/" if "?" in old else old + "/" if NO_SLASH.fullmatch(old) else old
         for kind in made:
-            for p in self.items(kind):
-                slug = re.sub(r"[^\w-]+", "-", unquote(p["slug"])).strip("-_") or f"post-{p['id']}"
+            for p in found[kind]:
+                slug, before = slug_of(p), len(moves)
                 title = html.unescape(re.sub(r"<[^>]+>", "", p["title"]["rendered"])).strip()
                 where = f"{kind}/{slug}"
                 if p["content"].get("protected"):
                     self.notes.append(say(f"{where}：パスワード付きなので取り込まなかった", f"{where}: password-protected, so it was not imported"))
                     continue
                 path = (self.local(p["link"]) or f"/{slug}/").split("#")[0]
-                if re.fullmatch(r"(?:/[\w.~-]+)*/[\w~-]+", path):      # /news は /news/ として、同じURLを保つ
+                if NO_SLASH.fullmatch(path):      # /news は /news/ として、同じURLを保つ
                     self.notes.append(slash_note())
                     path += "/"
                 front = {"title": title}
@@ -294,6 +336,13 @@ class Importer:
                 except ValueError as err:
                     self.notes.append(say(f"{where}：本文を読めず、取り込まなかった（{err}）", f"{where}: could not read the text, so it was not imported ({err})"))
                     continue
+                shown = BeautifulSoup(body, "html.parser")
+                if not shown.get_text(strip=True) and not shown.find(["img", "video", "audio"]):
+                    del moves[before:]
+                    self.notes.append(say(f"{where}：本文が空なので取り込まなかった（前のURL {path}）。記事の一覧に使っていたページなら、できれば redirects でトップ（/）に送る",
+                                          f"{where}: the text is empty, so it was not imported (old URL {path}). If this page showed the list of posts, redirect it to the home page (/) if you can"))
+                    continue
+                front["image"] = self.featured(p, where)
                 made[kind] += self.write(dest, front, body)
 
         lines = []
