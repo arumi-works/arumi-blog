@@ -4,6 +4,8 @@
 
 AIに頼んで、WordPressを使わないブログを作り、GitHubから公開・運営するためのスキルです。Claude Code や Codex など、Agent Skills の形（`SKILL.md`）を読めるAIで使えます。
 
+[awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare) に掲載されています。
+
 [**見本のブログを見る**](https://arumi-blog-demo.arumi-contact.workers.dev/)
 
 ![このスキルで作ったブログ。パソコンのトップページと、スマホの記事ページ](docs/screenshot-ja.png)
