@@ -27,9 +27,9 @@ posts_per_page: 10
 accent: "#1f5fbf"               # color of links and buttons
 image: ""                       # used when a post without an image is shared (example: put /share.png in static/)
 
-# Affiliate links. Posts with :::product or links to these domains show the disclosure before the text
+# Affiliate links. Posts and fixed pages with :::product or links to these domains show the disclosure before the text
 affiliate:
-  disclosure: "This post contains affiliate links."
+  disclosure: "This page contains affiliate links."
   domains: []                   # example: [af.example.net, amzn.to]
 
 # Work-in-progress markers. The build stops while any of these is left in the text
