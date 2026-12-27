@@ -69,10 +69,12 @@ button,input{font:inherit;color:inherit}
 .prose blockquote{margin-inline:0;padding:14px 20px;background:var(--soft-bg)}
 .prose figcaption{font-size:14px;color:var(--soft);margin-top:8px}
 .prose code{background:var(--soft-bg);padding:.1em .35em;font-size:.9em}.prose pre{background:var(--soft-bg);padding:16px 18px;overflow-x:auto;line-height:1.7}.prose pre code{padding:0}
-.align-right{text-align:end!important}.align-center{text-align:center!important}
+.align-right,.has-text-align-right{text-align:end!important}.align-center,.has-text-align-center{text-align:center!important}
 .scroll{overflow-x:auto}.prose table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.65}
 .prose th,.prose td{border:1px solid var(--line);padding:9px 12px;text-align:start;vertical-align:top;min-width:6em}.prose th{background:var(--soft-bg)}
-.prose iframe{max-width:100%;border:0}
+.prose iframe,.prose video,.prose audio{max-width:100%;border:0}.prose video{height:auto}
+/* WordPress から取り込んだ記事の、写真の並び・段組み・文字の寄せ */
+.wp-block-gallery,.gallery,.wp-block-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}.wp-block-gallery>figcaption{grid-column:1/-1}.wp-block-column>*+*{margin-top:1em}
 .card{padding:18px 22px;background:var(--soft-bg)}.card>*+*{margin-top:.6em}
 .card-label{font-weight:700;color:var(--c)}
 .card.conclusion{background:none;border:2px solid var(--c)}

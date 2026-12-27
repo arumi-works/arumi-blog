@@ -61,7 +61,8 @@ Requires Python 3.11 or later.
 
 - v0.1.0, for real (December 2026): publishing from GitHub Actions to Cloudflare, then pages, search data, and redirects on the published site. Using the search box was checked on a pre-release build
 - v0.2.0 (English support), locally only: the full test suite, and building a blog in each language
-- Locally only (in testing): importing from WordPress, uploading to shared hosting, and publishing to GitHub Pages
+- Importing from WordPress, with a real WordPress 7.2 set up for practice (December 2026): about 130 posts with images, video, tables, and Japanese URLs. Not yet tried on a long-running site with many plugins
+- Locally only (in testing): uploading to shared hosting, and publishing to GitHub Pages
 
 For anything still in testing, make a backup and try it somewhere safe first.
 
