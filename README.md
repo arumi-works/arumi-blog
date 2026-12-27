@@ -4,6 +4,8 @@
 
 An Agent Skill for building, publishing, and maintaining standalone static blogs without WordPress. Posts are Markdown files in GitHub, and the published site is plain HTML. It works with any AI agent that reads the Agent Skills format (`SKILL.md`), such as Claude Code or Codex.
 
+Listed in [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare).
+
 [**See a live demo**](https://arumi-blog-demo.arumi-contact.workers.dev/) (in Japanese)
 
 ![A blog made with the skill: the home page on a computer and a post on a phone](docs/screenshot-en.png)
