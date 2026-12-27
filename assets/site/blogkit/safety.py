@@ -9,6 +9,8 @@ from urllib.parse import unquote, urlsplit
 import nh3
 from bs4 import BeautifulSoup
 
+from .say import say
+
 _CELL = {"colspan", "rowspan", "scope"}
 _MEDIA = {"src", "width", "height", "controls", "loop", "muted", "poster", "preload", "playsinline"}
 ATTRS = {
@@ -32,7 +34,7 @@ def site_path(path: str) -> str:
     plain = unquote(path)
     parts = plain.split("/")
     if not plain.startswith("/") or _CONTROL.search(plain) or "%" in plain or any(p in (".", "..") for p in parts) or "" in parts[1:-1]:
-        raise ValueError(f"「{path}」は使えないパスです")
+        raise ValueError(say(f"「{path}」は使えないパスです", f"\"{path}\" is not a usable path"))
     return plain
 
 
@@ -40,7 +42,7 @@ def inside(root: Path, name: str) -> Path:
     """root の中のファイルの場所。リンクをたどった先も含めて、外に出るものは ValueError。"""
     path = (root / name).resolve()
     if _CONTROL.search(name) or not path.is_relative_to(root.resolve()) or path == root.resolve():
-        raise ValueError(f"「{name}」は {root.name}/ の外を指しています")
+        raise ValueError(say(f"「{name}」は {root.name}/ の外を指しています", f"\"{name}\" points outside {root.name}/"))
     return path
 
 
@@ -69,16 +71,16 @@ def inspect(soup: BeautifulSoup, embeds: list[str]) -> list[str]:
         if tag.name == "h1":
             continue                        # 別に、わかりやすく知らせる
         if tag.name not in TAGS:
-            found[f"<{tag.name}> は本文に入れられません"] = None
+            found[say(f"<{tag.name}> は本文に入れられません", f"<{tag.name}> is not allowed in the text")] = None
             continue
         for name, value in tag.attrs.items():
             value = " ".join(value) if isinstance(value, list) else str(value or "")
             if name not in ATTRS["*"] and name not in ATTRS.get(tag.name, ()) and not name.startswith("aria-"):
-                found[f"<{tag.name}> の {name} は使えません"] = None
+                found[say(f"<{tag.name}> の {name} は使えません", f"{name} is not allowed on <{tag.name}>")] = None
             elif name in _URLS and not _url_ok(value):
-                found[f"<{tag.name}> の {name}「{value[:40]}」は使えないURLです"] = None
+                found[say(f"<{tag.name}> の {name}「{value[:40]}」は使えないURLです", f"{name} on <{tag.name}> has a URL that is not allowed: {value[:40]}")] = None
         if tag.name == "iframe" and not _embed_ok(tag.get("src", ""), embeds):
-            found[f"埋め込み「{tag.get('src', '')[:80]}」は、blog.yaml の embeds にない場所です"] = None
+            found[say(f"埋め込み「{tag.get('src', '')[:80]}」は、blog.yaml の embeds にない場所です", f"The embed {tag.get('src', '')[:80]} is not from a site listed under embeds in blog.yaml")] = None
     return list(found)
 
 

@@ -1,4 +1,5 @@
-/* 色は blog.yaml の accent とカテゴリーの color（--c）で決まる。ほかの調整は、まず下の変数で */
+/* 色は blog.yaml の accent とカテゴリーの color（--c）で決まる。ほかの調整は、まず下の変数で
+   Colors come from accent and category color (--c) in blog.yaml. For other changes, start with the variables below */
 :root{
   --accent:#1f5fbf;--c:var(--accent);
   --bg:#fff;--soft-bg:#f2f4f7;--ink:#171b22;--soft:#59616f;--line:#d9dde4;

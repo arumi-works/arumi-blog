@@ -20,6 +20,7 @@ from PIL import Image, ImageOps
 from .config import BlogError, Config
 from .content import Entry, static_file, load, unfinished
 from .safety import inside
+from .say import say
 
 FEED = "/feed.xml"
 
@@ -58,7 +59,7 @@ class Site:
             modified: dt.datetime | None = None, image: str = "", ld: dict | None = None, **data) -> None:
         name = url if url.endswith(".html") else url + "index.html"
         if name in self.files:
-            raise BlogError([f"URL {url} が2つあります。記事か固定ページの名前を変えてください"])
+            raise BlogError([say(f"URL {url} が2つあります。記事か固定ページの名前を変えてください", f"Two pages have the URL {url}. Rename one of the posts or pages")])
         index = index and not self.preview
         image = image or self.cfg.image
         script = Markup(json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")) if ld else ""
@@ -134,7 +135,7 @@ class Site:
             is_file = "." in bare.rsplit("/", 1)[-1] and not old.endswith("/")
             stub = old if is_file else bare + "/index.html"
             if stub in self.files or not bare:
-                problems.append(f"転送元 {old} は、いまあるページのURLと同じです")
+                problems.append(say(f"転送元 {old} は、いまあるページのURLと同じです", f"The redirect from {old} uses the URL of an existing page"))
                 continue
             local = new.startswith("/")
             target = unquote(cfg.base + new) if local else new
@@ -149,7 +150,7 @@ class Site:
                                     f'<link rel="canonical" href="{escape(cfg.absolute(new) if local else new)}"><meta http-equiv="refresh" content="0;url={escape(dest)}"><a href="{escape(dest)}">{escape(dest)}</a></html>\n')
         self.files["/_redirects"] = "\n".join(cloud) + "\n"
         self.files["/_headers"] = "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n"
-        self.files["/.htaccess"] = f"""# blog.py が毎回作る。手で直さず、転送は blog.yaml に書く
+        self.files["/.htaccess"] = f"""# {say("blog.py が毎回作る。手で直さず、転送は blog.yaml に書く", "Rebuilt by blog.py every time. Do not edit; put redirects in blog.yaml")}
 ErrorDocument 404 {cfg.href("/404.html")}
 AddType application/rss+xml .xml
 <IfModule mod_headers.c>
@@ -189,9 +190,9 @@ def check_redirects(out: Path, cfg: Config) -> list[str]:
             continue
         plain = unquote(re.split(r"[?#]", target)[0])
         if key(target) in seen:
-            problems.append(f"転送 {old} が、ぐるぐる回って終わりません")
+            problems.append(say(f"転送 {old} が、ぐるぐる回って終わりません", f"The redirect from {old} goes round in a loop"))
         elif not (out / (plain + "index.html" if plain.endswith("/") else plain).lstrip("/")).is_file() and not (out / plain.lstrip("/") / "index.html").is_file():
-            problems.append(f"転送 {old} の行き先 {target} がありません")
+            problems.append(say(f"転送 {old} の行き先 {target} がありません", f"The redirect from {old} goes to {target}, which does not exist"))
     return problems
 
 
@@ -205,20 +206,20 @@ def shared_files(cfg: Config, made: dict[str, str]) -> tuple[dict[str, Path], li
     for name in ("style.css", "site.js"):
         f = cfg.root / "theme" / name
         if f.is_symlink() or not f.is_file():
-            problems.append(f"theme/{name} がないか、リンクになっています。ファイルそのものを置いてください")
+            problems.append(say(f"theme/{name} がないか、リンクになっています。ファイルそのものを置いてください", f"theme/{name} is missing or is a symlink. Put the file itself there"))
         else:
             files[name] = f
     static = cfg.root / "static"
     for f in sorted(static.rglob("*")) if static.exists() else ():
         name = f.relative_to(static).as_posix()
         if f.is_symlink():
-            problems.append(f"static/{name} はリンクです。ファイルそのものを置いてください")
+            problems.append(say(f"static/{name} はリンクです。ファイルそのものを置いてください", f"static/{name} is a symlink. Put the file itself there"))
         elif not f.is_file() or f.name in (".DS_Store", ".gitkeep"):
             continue
         elif PRIVATE.search(f.name) or any(p.startswith(".") and p != ".well-known" for p in name.split("/")):
-            problems.append(f"static/{name} は公開してはいけないファイルに見えます。static/ の中は全部公開されるので、別の場所に移してください")
+            problems.append(say(f"static/{name} は公開してはいけないファイルに見えます。static/ の中は全部公開されるので、別の場所に移してください", f"static/{name} looks like a file that should not be public. Everything in static/ is published, so move it elsewhere"))
         elif "/" + name in made or name in ("style.css", "site.js"):
-            problems.append(f"static/{name} は、自動で作るファイルか theme/ のファイルと同じ名前です")
+            problems.append(say(f"static/{name} は、自動で作るファイルか theme/ のファイルと同じ名前です", f"static/{name} has the same name as a generated file or a file from theme/"))
         else:
             files[name] = f
     return files, problems
@@ -256,7 +257,7 @@ def check_links(out: Path, cfg: Config, files: dict[str, str]) -> list[str]:
                 bad.setdefault(link, name)
             elif parts.fragment and file in ids and unquote(parts.fragment) not in ids[file]:
                 bad.setdefault(link, name)
-    return [f"{name.removesuffix('index.html')} にある「{link}」が開けません" for link, name in bad.items()]
+    return [say(f"{name.removesuffix('index.html')} にある「{link}」が開けません", f"{name.removesuffix('index.html')} links to \"{link}\", which does not open") for link, name in bad.items()]
 
 
 def build(cfg: Config, dest: Path, preview: bool = False, now: dt.datetime | None = None) -> str:
@@ -264,7 +265,7 @@ def build(cfg: Config, dest: Path, preview: bool = False, now: dt.datetime | Non
     now = now or dt.datetime.now(cfg.tz)
     posts, pages, problems = load(cfg, now, preview)
     if not preview and not posts:
-        problems.append("公開する記事が1本もありません")
+        problems.append(say("公開する記事が1本もありません", "There are no posts to publish"))
     if problems and not preview:
         raise BlogError(problems)
     site = Site(cfg, posts, pages, now, preview)
@@ -275,9 +276,9 @@ def build(cfg: Config, dest: Path, preview: bool = False, now: dt.datetime | Non
     shared, more = shared_files(cfg, site.files)
     problems += more
     about = [cfg.name, cfg.tagline, cfg.disclosure, cfg.author["name"], cfg.author["bio"], *(c[k] for c in cfg.categories.values() for k in ("name", "description"))]
-    problems += [f"blog.yaml：{x}" for x in unfinished("\n".join(about), cfg)]
+    problems += [say(f"blog.yaml：{x}", f"blog.yaml: {x}") for x in unfinished("\n".join(about), cfg)]
     if cfg.image and not re.match(r"https://", cfg.image) and not static_file(cfg, cfg.image):
-        problems.append(f"blog.yaml の image「{cfg.image}」が static/ にありません")
+        problems.append(say(f"blog.yaml の image「{cfg.image}」が static/ にありません", f"image \"{cfg.image}\" in blog.yaml is not in static/"))
 
     with tempfile.TemporaryDirectory(prefix=".build-", dir=cfg.root) as tmp:
         out = Path(tmp) / "site"
@@ -298,7 +299,7 @@ def build(cfg: Config, dest: Path, preview: bool = False, now: dt.datetime | Non
             shutil.rmtree(dest)
         shutil.move(out, dest)
 
-    done = f"記事{len(posts)}本、固定ページ{len(pages)}枚を {dest.name}/ に書き出しました"
+    done = say(f"記事{len(posts)}本、固定ページ{len(pages)}枚を {dest.name}/ に書き出しました", f"Wrote {len(posts)} post(s) and {len(pages)} page(s) to {dest.name}/")
     if problems:
-        done += "\n公開する前に直すところ：\n" + "\n".join(f"- {p}" for p in problems)
+        done += say("\n公開する前に直すところ：\n", "\nTo fix before publishing:\n") + "\n".join(f"- {p}" for p in problems)
     return done

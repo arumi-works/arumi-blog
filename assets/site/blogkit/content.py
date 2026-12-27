@@ -15,6 +15,7 @@ from PIL import Image, ImageOps
 from .cards import render
 from .config import Config, read_yaml
 from .safety import clean, inside, inspect, site_path
+from .say import say
 
 SLUG = re.compile(r"\w[\w-]*")
 RESERVED = {"category", "page", "search", "static", "media", "feed"}
@@ -54,7 +55,7 @@ def _date(value: str, cfg: Config) -> dt.datetime:
 
 def _flag(value: str) -> bool:
     if str(value).lower() not in ("true", "false", "yes", "no"):
-        raise ValueError(f"draft と menu は true か false にしてください（いまは「{value}」）。使わないなら、行ごと消してください")
+        raise ValueError(say(f"draft と menu は true か false にしてください（いまは「{value}」）。使わないなら、行ごと消してください", f"draft and menu must be true or false (now \"{value}\"). If you don't need the setting, delete the whole line"))
     return value.lower() in ("true", "yes")
 
 
@@ -83,7 +84,7 @@ def _asset(entry: Entry, folder: Path, ref: str, problems: list[str]) -> str:
         if not path.is_file():
             raise ValueError
     except (ValueError, OSError):
-        problems.append(f"「{ref}」が {folder.name}/ にありません")
+        problems.append(say(f"「{ref}」が {folder.name}/ にありません", f"\"{ref}\" is not in {folder.name}/"))
         return ref
     where = f"/media/{entry.slug}/{path.relative_to(folder.resolve()).as_posix()}"
     entry.assets[where] = path
@@ -107,7 +108,7 @@ def _body(entry: Entry, source: Path, text: str, cfg: Config, problems: list[str
         return _asset(entry, folder, ref, problems)
 
     if soup.find("h1"):
-        problems.append("本文に大見出し（# や h1）があります。題名は自動で出るので、本文は ## から始めてください")
+        problems.append(say("本文に大見出し（# や h1）があります。題名は自動で出るので、本文は ## から始めてください", "The text has a top-level heading (# or h1). The title is added for you, so start with ##"))
     for cell in soup.find_all(["td", "th"], style=True):   # Markdownの表の、右寄せ・中央寄せ
         m = re.fullmatch(r"text-align:\s*(left|right|center);?", cell["style"].strip())
         if m:
@@ -123,17 +124,17 @@ def _body(entry: Entry, source: Path, text: str, cfg: Config, problems: list[str
             file = entry.assets.get(where) or static_file(cfg, where)
             if not file:
                 if src.startswith("/"):
-                    problems.append(f"画像「{src}」が static/ にありません")
+                    problems.append(say(f"画像「{src}」が static/ にありません", f"The image \"{src}\" is not in static/"))
             elif file.suffix.lower() in IMAGES:
                 try:
                     with Image.open(file) as im:
                         img["width"], img["height"] = ImageOps.exif_transpose(im).size
                     entry.image = entry.image or where
                 except (OSError, Image.DecompressionBombError):
-                    problems.append(f"画像「{src}」を開けません")
+                    problems.append(say(f"画像「{src}」を開けません", f"The image \"{src}\" cannot be opened"))
             img["src"] = cfg.href(unquote(where))
         if img.get("alt") is None or (source.suffix == ".md" and not img["alt"].strip()):
-            problems.append(f"画像「{src}」に説明（alt）がありません")
+            problems.append(say(f"画像「{src}」に説明（alt）がありません", f"The image \"{src}\" has no description (alt)"))
         img["loading"] = "lazy"
         parent = img.parent
         if parent.name == "p" and len([c for c in parent.contents if str(c).strip()]) == 1:
@@ -182,10 +183,10 @@ def _body(entry: Entry, source: Path, text: str, cfg: Config, problems: list[str
     hidden = [str(x[k]) for x in prose.find_all(True) for k in ("alt", "title", "aria-label") if x.get(k)]
     problems += unfinished("\n".join([entry.title, entry.description, prose.get_text(), *hidden]), cfg)
     if re.search(r"\*\*[^*\n]+\*\*|^\s*#{2,6}\s|^\s*:::", prose.get_text(), re.M):
-        problems.append("Markdownの記号（** や ## や :::）が、変わらずに残っています")
+        problems.append(say("Markdownの記号（** や ## や :::）が、変わらずに残っています", "Some Markdown marks (**, ## or :::) were left as they are"))
     entry.text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True))
     if not entry.text and not soup.find(["img", "iframe", "video", "audio"]):
-        problems.append("本文が空です")
+        problems.append(say("本文が空です", "The text is empty"))
     if not entry.description:
         entry.description = _lead(paragraphs)
     # 日本語などは1分500字、空白で区切る言葉は1分220語で数える
@@ -196,7 +197,7 @@ def _body(entry: Entry, source: Path, text: str, cfg: Config, problems: list[str
 
 def unfinished(text: str, cfg: Config) -> list[str]:
     """公開される文に残った、作業中の印。"""
-    return [f"作業中の印が残っています：{text[text.index(m):][:24].splitlines()[0]}" for m in cfg.markers if m and m in text]
+    return [say(f"作業中の印が残っています：{text[text.index(m):][:24].splitlines()[0]}", f"A work-in-progress marker is still there: {text[text.index(m):][:40].splitlines()[0]}") for m in cfg.markers if m and m in text]
 
 
 def _lead(paragraphs: list[str], size: int = 110) -> str:
@@ -211,7 +212,7 @@ def _read(source: Path) -> tuple[dict, str]:
     raw = source.read_text(encoding="utf-8")
     m = _FRONT.match(raw)
     if not m:
-        raise ValueError("先頭に --- で囲んだ題名などの欄がありません")
+        raise ValueError(say("先頭に --- で囲んだ題名などの欄がありません", "The block between --- lines at the top (title and so on) is missing"))
     return read_yaml(m[1]), raw[m.end():]
 
 
@@ -222,21 +223,21 @@ def _entry(kind: str, slug: str, source: Path, cfg: Config, now: dt.datetime, pr
         return None
     odd = meta.keys() - KEYS - EXTRA[kind]
     if kind == "page" and odd & {"date", "updated"}:
-        problems.append("固定ページでは date を使えません（日時を過ぎてから出す仕組みは記事だけ）。まだ出さないなら draft: true にしてください")
+        problems.append(say("固定ページでは date を使えません（日時を過ぎてから出す仕組みは記事だけ）。まだ出さないなら draft: true にしてください", "date does not work on fixed pages (only posts can be scheduled). To hold the page back, use draft: true"))
         odd -= {"date", "updated"}
     if odd:
-        problems.append(f"知らない項目があります：{'・'.join(sorted(odd))}（使えるのは {'・'.join(sorted(KEYS | EXTRA[kind]))}）")
+        problems.append(say(f"知らない項目があります：{'・'.join(sorted(odd))}（使えるのは {'・'.join(sorted(KEYS | EXTRA[kind]))}）", f"Unknown setting: {', '.join(sorted(odd))} (available: {', '.join(sorted(KEYS | EXTRA[kind]))})"))
     if not SLUG.fullmatch(slug) or slug in RESERVED or re.fullmatch(r"\d{4}", slug):
-        problems.append("フォルダ（ファイル）の名前がURLに使えません。文字・数字・ハイフンだけにし、category・page・search・media・feed・4桁の年は避けてください")
+        problems.append(say("フォルダ（ファイル）の名前がURLに使えません。文字・数字・ハイフンだけにし、category・page・search・media・feed・4桁の年は避けてください", "The folder (or file) name does not work in a URL. Use only letters, digits and hyphens, and avoid category, page, search, media, feed and 4-digit years"))
     lists = [k for k, v in meta.items() if k != "categories" and not isinstance(v, str)]
     if lists:
-        raise ValueError(f"{'・'.join(lists)} には、文字を1つだけ書いてください")
+        raise ValueError(say(f"{'・'.join(lists)} には、文字を1つだけ書いてください", f"{', '.join(lists)} must be a single piece of text"))
     title = meta.get("title", "").strip()
     if not title:
-        problems.append("title（題名）が空です")
+        problems.append(say("title（題名）が空です", "title is empty"))
     url = meta.get("url") or f"/{slug}/"
     if not re.fullmatch(r"/(?:[\w.~-]+/)+", url) or "/../" in url or "/./" in url:
-        problems.append(f"url「{url}」は /名前/ の形にしてください")
+        problems.append(say(f"url「{url}」は /名前/ の形にしてください", f"url \"{url}\" must look like /name/"))
     status = "draft" if draft else ""
     entry = Entry(kind=kind, slug=slug, title=title, url=url, description=meta.get("description", ""))
     if kind == "post":
@@ -244,15 +245,15 @@ def _entry(kind: str, slug: str, source: Path, cfg: Config, now: dt.datetime, pr
             entry.date = _date(meta.get("date", ""), cfg)
             entry.updated = _date(meta["updated"], cfg) if meta.get("updated") else None
         except ValueError:
-            problems.append("date と updated は 2026-01-31 09:00 の形にしてください")
+            problems.append(say("date と updated は 2026-01-31 09:00 の形にしてください", "date and updated must look like 2026-01-31 09:00"))
             return None
         if entry.updated and entry.updated < entry.date:
-            problems.append("updated が date より前です")
+            problems.append(say("updated が date より前です", "updated is earlier than date"))
         cats = meta.get("categories") or []
         cats = cats if isinstance(cats, list) else [cats]
         unknown = [c for c in cats if c not in cfg.categories]
         if unknown or not cats:
-            problems.append(f"categories は blog.yaml にあるもの（{'・'.join(cfg.categories)}）から選んでください" + (f"：{'・'.join(unknown)}" if unknown else ""))
+            problems.append(say(f"categories は blog.yaml にあるもの（{'・'.join(cfg.categories)}）から選んでください" + (f"：{'・'.join(unknown)}" if unknown else ""), f"categories must come from blog.yaml ({', '.join(cfg.categories)})" + (f": {', '.join(unknown)}" if unknown else "")))
         entry.categories = [cfg.categories[c] for c in cats if c in cfg.categories]
         status = status or ("scheduled" if entry.date > now else "")
     else:
@@ -270,7 +271,7 @@ def _entry(kind: str, slug: str, source: Path, cfg: Config, now: dt.datetime, pr
         elif static_file(cfg, ref):
             entry.image = ref
         else:
-            problems.append(f"image「{ref}」が static/ にありません")
+            problems.append(say(f"image「{ref}」が static/ にありません", f"image \"{ref}\" is not in static/"))
     _body(entry, source, text, cfg, problems)
     return entry
 
@@ -283,7 +284,7 @@ def load(cfg: Config, now: dt.datetime, preview: bool) -> tuple[list[Entry], lis
     for folder in sorted(p for p in posts.glob("*") if p.is_dir() and not p.name.startswith((".", "_"))):
         found = [folder / n for n in ("index.md", "index.html") if (folder / n).exists()]
         if len(found) != 1:
-            problems.append(f"posts/{folder.name}：本文は index.md か index.html の、どちらか1つにしてください")
+            problems.append(say(f"posts/{folder.name}：本文は index.md か index.html の、どちらか1つにしてください", f"posts/{folder.name}: there must be exactly one of index.md or index.html"))
             continue
         sources.append(("post", folder.name, found[0]))
     for f in sorted((cfg.root / "pages").glob("*")):
@@ -298,7 +299,7 @@ def load(cfg: Config, now: dt.datetime, preview: bool) -> tuple[list[Entry], lis
         except (ValueError, OSError, yaml.YAMLError) as err:
             mine.append(str(err))
             entry = None
-        problems += [f"{source.relative_to(cfg.root).as_posix()}：{x}" for x in mine]
+        problems += [say(f"{source.relative_to(cfg.root).as_posix()}：{x}", f"{source.relative_to(cfg.root).as_posix()}: {x}") for x in mine]
         if entry:
             entries.append(entry)
     return (sorted((x for x in entries if x.kind == "post"), key=lambda x: x.date, reverse=True),

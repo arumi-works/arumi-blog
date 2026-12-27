@@ -4,6 +4,7 @@
     python -m unittest discover tests
 """
 
+import ast
 import contextlib
 import datetime as dt
 import ftplib
@@ -26,7 +27,7 @@ from PIL import Image
 
 SKILL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL / "assets" / "site"))
-from blogkit import ftp  # noqa: E402
+from blogkit import ftp, say  # noqa: E402
 from blogkit.cards import render  # noqa: E402
 from blogkit.config import BlogError, load_config  # noqa: E402
 from blogkit.output import build  # noqa: E402
@@ -634,6 +635,77 @@ class FileKindTest(unittest.TestCase):
             self.assertFalse(right_kind("a.mp3", bad))
 
 
+JAPANESE = re.compile(r"[ぁ-んァ-ヶ一-龠]")
+
+
+class EnglishTest(SiteCase):
+    def setUp(self):
+        self.addCleanup(say.use, "ja")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve() / "blog"
+        self.made = run("new_site.py", self.root, "--name", "Leaf Notes", "--url", self.url, "--language", "en", "--timezone", "America/New_York")
+        self.assertEqual(self.made.returncode, 0, self.made.stderr)
+
+    def test_site_and_messages_have_no_japanese(self):
+        self.assertNotRegex(self.made.stdout, JAPANESE)
+        for f in ("blog.yaml", "AGENTS.md", *(x.relative_to(self.root) for d in ("posts", "pages") for x in (self.root / d).rglob("*.md"))):
+            self.assertNotRegex((self.root / f).read_text(encoding="utf-8"), JAPANESE, f)
+        self.stops("pages/about.md: ", "[FILL IN")
+        for f in (self.root / "pages").iterdir():
+            f.write_text(re.sub(r"\[FILL IN[^\]]*\]", "Written.", f.read_text(encoding="utf-8")), encoding="utf-8")
+        self.assertIn("Wrote 3 post(s)", self.build())
+        for f in (self.root / "dist").rglob("*"):
+            if f.suffix in (".html", ".xml", ".json", ".txt") or f.name == ".htaccess":
+                self.assertNotRegex(f.read_text(encoding="utf-8"), JAPANESE, f)
+
+    def test_broken_settings_are_explained_in_the_right_language(self):
+        f = self.root / "blog.yaml"
+        f.write_text(f.read_text(encoding="utf-8") + "\nname: twice\n", encoding="utf-8")
+        self.stops("Could not read blog.yaml", "is written twice")
+
+    def test_starter_matches_japanese(self):
+        ja, en = SKILL / "assets/site", SKILL / "assets/site-en"
+        self.assertEqual({k for k in yaml.safe_load((ja / "blog.yaml").read_text(encoding="utf-8"))}, {k for k in yaml.safe_load((en / "blog.yaml").read_text(encoding="utf-8"))})
+        for f in ("posts", "pages"):
+            self.assertEqual(*({x.relative_to(d).as_posix() for x in (d / f).rglob("*.md")} for d in (ja, en)))
+
+
+class TranslationTest(unittest.TestCase):
+    def test_every_message_has_both_languages(self):
+        """日本語の文は、say() の1つ目か、「日本語 / English」の形か、作業中の印だけ。"""
+        for f in [*(SKILL / "assets/site").rglob("*.py"), *(SKILL / "scripts").glob("*.py")]:
+            tree = ast.parse(f.read_text(encoding="utf-8"))
+            fine = set()
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "say":
+                    fine.update(id(x) for x in ast.walk(node.args[0]))
+                    for x in ast.walk(node.args[1]):
+                        if isinstance(x, ast.Constant) and isinstance(x.value, str):
+                            self.assertNotRegex(x.value, JAPANESE, f"{f.name}:{x.lineno}")
+                elif isinstance(node, ast.Expr):                        # 説明のための文字列
+                    fine.add(id(node.value))
+                elif isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "MARKERS":
+                    fine.update(id(x) for x in ast.walk(node.value))
+            for x in ast.walk(tree):
+                if isinstance(x, ast.Constant) and isinstance(x.value, str) and id(x) not in fine and " / " not in x.value:
+                    self.assertNotRegex(x.value, JAPANESE, f"{f.name}:{x.lineno}")
+
+    def test_guides_match(self):
+        """日本語と英語の手順書で、見出し、手順の数、命令、設定の名前、リンク先がそろっている。"""
+        pairs = [("SKILL.ja.md", "SKILL.md"), ("README.ja.md", "README.md"), *((f"references/ja/{f.name}", f"references/{f.name}") for f in (SKILL / "references").glob("*.md"))]
+        self.assertEqual(len(pairs), 2 + len(list((SKILL / "references/ja").glob("*.md"))))
+        for ja, en in pairs:
+            with self.subTest(en=en):
+                a, b = ((SKILL / x).read_text(encoding="utf-8").split("\n# ", 1)[-1] for x in (ja, en))
+                self.assertNotRegex(re.sub(r"日本語の利用者.*|ブログを公開する|合同会社アルミ|\[日本語\]", "", b), JAPANESE)
+                for name, pattern in (("見出し", r"(?m)^#+(?= )"), ("手順", r"(?m)^\d+\.(?= )"), ("箇条書き", r"(?m)^ *-(?= )"), ("コード", r"(?m)^ *```")):
+                    self.assertEqual(re.findall(pattern, a), re.findall(pattern, b), name)
+                for name, pattern in (("命令", r"(?<![\w-])--[a-z][\w-]+"), ("設定", r"\b[A-Z]+_[A-Z_]+\b"), ("リンク", r"\]\((https?://[^)]+)\)"), ("版", r"\b\d+\.\d+(?:\.\d+)?\b")):
+                    skip = {"--language", "--timezone"}
+                    self.assertEqual(set(re.findall(pattern, a)) - skip, set(re.findall(pattern, b)) - skip, name)
+
+
 class SkillFileTest(unittest.TestCase):
     def test_license_travels_with_the_blog(self):
         self.assertEqual((SKILL / "LICENSE").read_text(), (SKILL / "assets/site/blogkit/LICENSE").read_text())
@@ -644,8 +716,11 @@ class SkillFileTest(unittest.TestCase):
         self.assertEqual(front["name"], SKILL.name)
         self.assertRegex(front["name"], r"^[a-z0-9]+(-[a-z0-9]+)*$")
         self.assertLessEqual(len(front["description"]), 1024)
-        for link in re.findall(r"`((?:references|scripts|assets)/[\w./-]+)`", text):
+        for link in re.findall(r"`((?:references|scripts|assets)/[\w./-]+)`", text + (SKILL / "SKILL.ja.md").read_text(encoding="utf-8")):
             self.assertTrue((SKILL / link).exists(), link)
+        plugin = SKILL / ".claude-plugin" / "plugin.json"
+        if plugin.exists():
+            self.assertEqual(json.loads(plugin.read_text(encoding="utf-8"))["version"], front["metadata"]["version"])
 
 
 if __name__ == "__main__":
