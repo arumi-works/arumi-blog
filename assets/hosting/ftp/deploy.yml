@@ -1,13 +1,15 @@
 # PR では、作れるかだけ確かめる。main に入ったときと定時に公開する。
+# A pull request only checks that the site builds. Merging to main, and the schedule, publish it.
 # リポジトリの変数 BLOG_DEPLOY が on のときだけ公開する。止めたいときは off にする
-name: ブログを公開する
+# Nothing is published unless the repository variable BLOG_DEPLOY is on. Set it to off to stop.
+name: ブログを公開する / Publish the blog
 
 on:
   pull_request:
   push:
     branches: [main]
   schedule:
-    - cron: "17 */6 * * *"   # 6時間ごと。先の日時にした記事は、時刻を過ぎたあとの回で出る
+    - cron: "17 */6 * * *"   # 6時間ごと。先の日時にした記事は、時刻を過ぎたあとの回で出る / every 6 hours; scheduled posts go out on the next run
   workflow_dispatch:
 
 permissions:
@@ -29,9 +31,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
-      - name: サイトを作る（問題があれば、ここで止まる）
+      - name: サイトを作る（問題があれば、ここで止まる） / Build (stops here if anything is wrong)
         run: python blog.py build
-      - name: サーバーに送る
+      - name: サーバーに送る / Send to the server
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.BLOG_DEPLOY == 'on'
         env:
           BLOG_FTP_HOST: ${{ secrets.BLOG_FTP_HOST }}

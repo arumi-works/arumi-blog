@@ -1,53 +1,53 @@
-# 公開する
+# Publish
 
-どれも、GitHub の `main` に入ると公開される。`.github/workflows/deploy.yml` は、`--host` で選んだものが入っている。別の公開先に変えるときは、スキルの `assets/hosting/<公開先>/` から写し、`blog.yaml` の `url` を直す。
+With every host, whatever reaches `main` on GitHub is published. `.github/workflows/deploy.yml` holds the setup chosen with `--host`. To change hosts later, copy the files from `assets/hosting/<host>/` in this skill and update `url` in `blog.yaml`.
 
-共通の準備：
+Steps for every host:
 
-1. GitHub にリポジトリを作って送る。初めは非公開がよい。下書きと、消した文の履歴も見えるため。
-2. 公開先ごとの Secrets を、Settings → Secrets and variables → Actions に**利用者が**入れる。
-3. **送り先を確かめる**：公開先のURLと、Cloudflare なら下の「名前を確かめる」、FTPS なら `--dry-run` の結果を利用者に見せ、公開してよいか了承を取る。
-4. 了承のあとで、同じ画面の Variables に `BLOG_DEPLOY` を `on` で作る。これがない間は、作れるかを確かめるだけで、何も公開しない。**`on` にすると、手で動かさなくても、次に `main` が変わったときか定時に公開される**ので、必ず最後にする。
-5. Actions の「ブログを公開する」を手で動かす。
-6. 公開されたら、トップ・記事・検索・ないURL（404）・`/feed.xml`・`/sitemap.xml` を開いて確かめる。
+1. Create a GitHub repository and push the blog. Start with a private one, because drafts and the history of deleted text are visible too.
+2. **The user** adds the Secrets for the host under Settings → Secrets and variables → Actions.
+3. **Check the destination**: show the user the public URL and, for Cloudflare, the result of "Check the name" below, or, for FTPS, the output of `--dry-run`. Get their agreement to publish.
+4. After they agree, create `BLOG_DEPLOY` with the value `on` under Variables on the same screen. Until it exists, the workflow only checks that the site builds and publishes nothing. **Once it is `on`, the next change to `main` or the next scheduled run publishes the blog even if nobody starts it**, so always do this last.
+5. Run "ブログを公開する / Publish the blog" by hand under Actions.
+6. Once it is live, open the home page, a post, search, a URL that does not exist (404), `/feed.xml`, and `/sitemap.xml` to check them.
 
-先の日時にした記事のため、6時間ごとにも動く。公開リポジトリで60日動きがないと、GitHub が定時の実行を止める。
+The workflow also runs every 6 hours, for scheduled posts. In a public repository with no activity for 60 days, GitHub stops scheduled runs.
 
-## Cloudflare（おすすめ）
+## Cloudflare (recommended)
 
-Workers の静的アセット（Workers Static Assets）として配る。Cloudflare Pages ではない。プログラムは動かさない。設定は `wrangler.jsonc`。
+The blog is served as Workers Static Assets, not Cloudflare Pages. No code runs. The settings are in `wrangler.jsonc`.
 
-- **名前を確かめる**：`wrangler.jsonc` の `name` と同じ名前の Worker がアカウントにあると、**上書きされる**。初めて公開する前に、[Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の一覧にその名前がないことを利用者に見てもらう。あれば `name` を変える（作るときなら `--worker-name`）。
-- Secrets：`CLOUDFLARE_ACCOUNT_ID` と `CLOUDFLARE_API_TOKEN`。[Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) の Create Token で、Custom の一覧から「Edit Cloudflare Workers」を選び、使うアカウントとドメインだけに絞る。このトークンは同じアカウントのほかの Worker も変更できるので、期限を付け、使わなくなったら消す。Account ID は [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の Account Details にある。
-- 独自ドメイン：ドメインを Cloudflare に入れたうえで、`wrangler.jsonc` の `routes` を有効にする。前のサイトが動いているドメインでは、この行を入れて送ると切り替わる。
-- 独自ドメインなし：`https://<name>.<アカウントのサブドメイン>.workers.dev`。`<name>` は `wrangler.jsonc` の `name`。`blog.yaml` の `url` にも同じものを書く。
-- 手元で本番と同じ動きを見る：`python blog.py build` のあと `npx wrangler@4.177.0 dev`。
-- 上限：無料では1回に20,000ファイル、1ファイル25MiB、転送2,000件。`_redirects` は末尾の `/` の有無で2件ずつ使うので、転送は1,000件ほどまで。
+- **Check the name**: if the account already has a Worker with the same `name` as in `wrangler.jsonc`, **it will be overwritten**. Before the first publish, have the user confirm that the name is not in the list at [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages). If it is, change `name` (or use `--worker-name` when creating the blog).
+- Secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Under [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens), choose Create Token, pick "Edit Cloudflare Workers" from the Custom list, and limit it to the account and domain you use. This token can also change other Workers in the account, so set an expiry date and delete it when it is no longer needed. The Account ID is under Account Details in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
+- With your own domain: add the domain to Cloudflare, then enable `routes` in `wrangler.jsonc`. If the old site is running on that domain, publishing with this line switches it over.
+- Without your own domain: `https://<name>.<account subdomain>.workers.dev`, where `<name>` is `name` in `wrangler.jsonc`. Write the same address in `url` in `blog.yaml`.
+- To see locally what the live site will do: run `python blog.py build`, then `npx wrangler@4.177.0 dev`.
+- Limits: on the free plan, 20,000 files per version, 25 MiB per file, and 2,000 redirects. `_redirects` uses two lines per redirect, with and without the final `/`, so about 1,000 redirects fit.
 
-出典：[静的アセット](https://developers.cloudflare.com/workers/static-assets/)、[GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[上限](https://developers.cloudflare.com/workers/platform/limits/)
+Sources: [static assets](https://developers.cloudflare.com/workers/static-assets/), [GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [limits](https://developers.cloudflare.com/workers/platform/limits/)
 
-## レンタルサーバー（FTPS、実験的）
+## Shared hosting (FTPS, experimental)
 
-Apache（または `.htaccess` を読むサーバー）を想定。`dist/` の変わった分だけを送る。
+This assumes Apache, or a server that reads `.htaccess`. Only the changed parts of `dist/` are sent.
 
-- サーバーの管理画面で、**このブログのフォルダだけに届くFTPアカウント**を作る。サーバー全体に届くものは使わない。
-- Secrets：`BLOG_FTP_HOST`・`BLOG_FTP_USER`・`BLOG_FTP_PASSWORD`。つないだ所と送り先が違うときだけ、Variables に `BLOG_FTP_DIR`。
-- 初回は空のフォルダに送る。ファイルがあって前に送った記録がなければ、何も送らずに止まる。サーバーが初めから置く `index.html` は、中を見てから利用者が消す。
-- `BLOG_DEPLOY` を `on` にする前に、手元で `python -m blogkit.ftp --dry-run` を動かすと、送るものと消すものが見られる（同じ名前の環境変数が要る）。
-- 前に送ったファイルの半分より多くが消えるときも止まる。間違いでなければ、手元で `--allow-mass-delete` を付けて動かす。
-- サーバーが削除を断ったか、消えたことを確かめられなかったら、失敗として終わり、そのファイルの名前を出す。まだ公開されているかもしれない。次に動いたときに、もう一度消す。
+- In the host's control panel, create **an FTP account that can reach only this blog's folder**. Do not use one that can reach the whole server.
+- Secrets: `BLOG_FTP_HOST`, `BLOG_FTP_USER`, and `BLOG_FTP_PASSWORD`. Add the variable `BLOG_FTP_DIR` only if the blog's folder is not where the account lands.
+- Send to an empty folder the first time. If the folder has files but no record of an earlier upload, the program stops without sending anything. If the host put an `index.html` there, the user should look at it and delete it.
+- Before you turn `BLOG_DEPLOY` `on`, run `python -m blogkit.ftp --dry-run` locally to see what would be sent and deleted (it needs environment variables with the same names).
+- It also stops if more than half of the files sent before would be deleted. If that is right, run it locally with `--allow-mass-delete`.
+- If the server refuses a deletion, or the deletion cannot be confirmed, the run ends as a failure and names the file. The file may still be public. The next run tries to delete it again.
 
-## GitHub Pages（試験中）
+## GitHub Pages (in testing)
 
-- **GitHub Free では、公開リポジトリでしか使えない。** 下書き、元の写真（撮影場所の情報も残っている）、過去の変更も、誰でも見られるようになる。非公開で管理したいなら、Cloudflare などを選ぶ。
-- Settings → Pages の Source を「GitHub Actions」にする。Secrets は要らない。
-- `https://名前.github.io/リポジトリ/` で出すときは、`blog.yaml` の `url` にリポジトリ名まで書く。リンクは自動でそろう。
-- 転送の設定ができないので、転送用のページで代わりをする。PDFや画像のURLは転送できない。
+- **On GitHub Free, it only works with a public repository.** Drafts, original photos (with their location data), and past changes are then visible to everyone. To keep them private, choose Cloudflare or another host.
+- Set Source to "GitHub Actions" under Settings → Pages. No Secrets are needed.
+- To publish at `https://name.github.io/repository/`, include the repository name in `url` in `blog.yaml`. Links adjust by themselves.
+- There is no way to set redirects, so pages that forward the visitor are used instead. URLs of PDFs and images cannot be redirected.
 
-## そのほか
+## Anywhere else
 
-`dist/` の中身をそのまま置けば動く。`_redirects` と `_headers` を読む所（Netlify など）では転送も効く。読まない所では、GitHub Pages と同じく転送用のページが働く。
+Put the contents of `dist/` on the server as they are. Hosts that read `_redirects` and `_headers` (such as Netlify) also apply the redirects. On others, forwarding pages do the job, as on GitHub Pages.
 
-## 使っている部品を新しくする
+## Update the dependencies
 
-`requirements.txt` の部品と、`deploy.yml` の Wrangler は、試した版に決めてある。月に1回、GitHub の Dependabot が部品の新しい版をPRで知らせる。PRの検査が通ったら、手元で `preview` を見てからマージする。Wrangler の版は `deploy.yml` を手で直す。
+The packages in `requirements.txt` and the version of Wrangler in `deploy.yml` are fixed to ones that were tested. Once a month, GitHub's Dependabot opens a PR with new versions of the packages. When its checks pass, look at `preview` locally before merging. Change the Wrangler version in `deploy.yml` by hand.

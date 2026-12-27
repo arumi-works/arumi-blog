@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 from .safety import site_path
+from .say import say, use_blog
 
 
 class BlogError(Exception):
@@ -30,7 +31,7 @@ class _Loader(yaml.BaseLoader):
             if not isinstance(key.value, str):
                 continue
             if key.value in seen:
-                raise ValueError(f"「{key.value}」が2回あります（{key.start_mark.line + 1}行目）。1つにしてください")
+                raise ValueError(say(f"「{key.value}」が2回あります（{key.start_mark.line + 1}行目）。1つにしてください", f"\"{key.value}\" is written twice (line {key.start_mark.line + 1}). Keep only one"))
             seen.add(key.value)
         return super().construct_mapping(node, deep)
 
@@ -41,7 +42,7 @@ def read_yaml(text: str) -> dict:
     if data in (None, ""):
         return {}
     if not isinstance(data, dict):
-        raise ValueError("「項目: 値」の形になっていません")
+        raise ValueError(say("「項目: 値」の形になっていません", "not in the form \"key: value\""))
     return data
 
 
@@ -78,7 +79,7 @@ COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 TEXTS = {"name", "tagline", "url", "language", "timezone", "posts_per_page", "accent", "image"}
 GROUPS = {"author": {"name", "type", "bio", "url"}, "affiliate": {"disclosure", "domains"}}
 KEYS = TEXTS | GROUPS.keys() | {"categories", "markers", "embeds", "redirects"}
-MARKERS = ["【要記入", "【要確認", "【写真", "【画像", "TODO:", "FIXME:"]
+MARKERS = ["【要記入", "【要確認", "【写真", "【画像", "[FILL IN", "[CONFIRM", "[PHOTO", "[IMAGE", "TODO:", "FIXME:"]
 
 
 def _place(url: str) -> tuple[str, int]:
@@ -106,63 +107,64 @@ def own_path(target: str, site: str) -> str:
 
 
 def load_config(root: Path, preview_url: str = "") -> Config:
+    use_blog(root)
     problems: list[str] = []
     try:
         raw = read_yaml((root / "blog.yaml").read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise BlogError(["blog.yaml がありません"])
+        raise BlogError([say("blog.yaml がありません", "blog.yaml is missing")])
     except (yaml.YAMLError, ValueError) as err:
-        raise BlogError([f"blog.yaml を読めません：{err}"])
+        raise BlogError([say(f"blog.yaml を読めません：{err}", f"Could not read blog.yaml: {err}")])
 
-    problems += [f"blog.yaml に知らない項目「{k}」があります（使えるのは {'・'.join(sorted(KEYS))}）" for k in raw.keys() - KEYS]
+    problems += [say(f"blog.yaml に知らない項目「{k}」があります（使えるのは {'・'.join(sorted(KEYS))}）", f"blog.yaml has an unknown setting \"{k}\" (available: {', '.join(sorted(KEYS))})") for k in raw.keys() - KEYS]
     wrong = [k for k in TEXTS if not isinstance(raw.get(k, ""), str)]
-    wrong += [f"{g} の {k}" for g, keys in GROUPS.items() if isinstance(raw.get(g), dict) for k in keys - {"domains"} if not isinstance(raw[g].get(k, ""), str)]
+    wrong += [say(f"{g} の {k}", f"{g}.{k}") for g, keys in GROUPS.items() if isinstance(raw.get(g), dict) for k in keys - {"domains"} if not isinstance(raw[g].get(k, ""), str)]
     if wrong:                               # 形が違うまま先に進むと、ほかの検査が正しく動かない
-        raise BlogError([*problems, *(f"blog.yaml の {k} には、文字を1つだけ書いてください" for k in sorted(wrong))])
+        raise BlogError([*problems, *(say(f"blog.yaml の {k} には、文字を1つだけ書いてください", f"{k} in blog.yaml must be a single piece of text") for k in sorted(wrong))])
 
     def words(value: object, label: str) -> list[str]:
         """文字のリスト。1つだけの文字や空欄は、書きまちがいとして知らせる（黙って空にすると、検査が効かなくなる）。"""
         if not isinstance(value, list) or not all(isinstance(x, str) and x.strip() for x in value):
-            problems.append(f'blog.yaml の {label} は ["…", "…"] の形にしてください（なければ []）')
+            problems.append(say(f'blog.yaml の {label} は ["…", "…"] の形にしてください（なければ []）', f'{label} in blog.yaml must look like ["…", "…"] (or [] for none)'))
             return []
         return value
 
     def section(key: str, kind: type):
         value = raw.get(key) or kind()
         if not isinstance(value, kind):
-            problems.append(f"blog.yaml の {key} の書き方が違います")
+            problems.append(say(f"blog.yaml の {key} の書き方が違います", f"{key} in blog.yaml is not written correctly"))
             return kind()
         return value
 
     name = str(raw.get("name", "")).strip()
     if not name:
-        problems.append("blog.yaml の name（ブログの名前）が空です")
+        problems.append(say("blog.yaml の name（ブログの名前）が空です", "name (the name of the blog) in blog.yaml is empty"))
 
     url = (preview_url or str(raw.get("url", ""))).strip().rstrip("/")
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.netloc or parts.query or parts.fragment:
-        problems.append("blog.yaml の url は https:// から始まる公開先のURLにしてください")
+        problems.append(say("blog.yaml の url は https:// から始まる公開先のURLにしてください", "url in blog.yaml must be the address of the published blog, starting with https://"))
     elif not preview_url and parts.hostname in ("example.com", "www.example.com"):
-        problems.append("blog.yaml の url が見本（example.com）のままです。公開するURLに変えてください")
+        problems.append(say("blog.yaml の url が見本（example.com）のままです。公開するURLに変えてください", "url in blog.yaml is still the placeholder (example.com). Change it to the address you will publish to"))
 
     try:
         tz = ZoneInfo(raw.get("timezone") or "UTC")
     except Exception:
-        problems.append(f"blog.yaml の timezone「{raw.get('timezone')}」がわかりません（例 Asia/Tokyo）")
+        problems.append(say(f"blog.yaml の timezone「{raw.get('timezone')}」がわかりません（例 Asia/Tokyo）", f"timezone \"{raw.get('timezone')}\" in blog.yaml is unknown (example: America/New_York)"))
         tz = ZoneInfo("UTC")
 
     language = str(raw.get("language") or "ja")
     if not re.fullmatch(r"[A-Za-z0-9-]+", language):
-        raise BlogError([*problems, "blog.yaml の language は ja や en の形にしてください"])
+        raise BlogError([*problems, say("blog.yaml の language は ja や en の形にしてください", "language in blog.yaml must look like en or ja")])
     strings = root / "theme" / f"strings.{language}.yaml"
     t = {}
     if strings.exists():
         try:
             t = read_yaml(strings.read_text(encoding="utf-8"))
         except (yaml.YAMLError, ValueError) as err:
-            problems.append(f"theme/{strings.name} を読めません：{err}")
+            problems.append(say(f"theme/{strings.name} を読めません：{err}", f"Could not read theme/{strings.name}: {err}"))
     else:
-        problems.append(f"theme/strings.{language}.yaml がありません（strings.en.yaml を写して訳してください）")
+        problems.append(say(f"theme/strings.{language}.yaml がありません（strings.en.yaml を写して訳してください）", f"theme/strings.{language}.yaml is missing (copy strings.en.yaml and translate it)"))
 
     accent = raw.get("accent") or "#1f5fbf"
     categories: dict[str, dict] = {}
@@ -170,18 +172,18 @@ def load_config(root: Path, preview_url: str = "") -> Config:
         value = value if isinstance(value, dict) else {}
         color = value.get("color") or accent
         if not re.fullmatch(r"[\w-]+", slug) or not value.get("name"):
-            problems.append(f"blog.yaml のカテゴリー「{slug}」には、URLに使える名前と name が要ります")
+            problems.append(say(f"blog.yaml のカテゴリー「{slug}」には、URLに使える名前と name が要ります", f"Category \"{slug}\" in blog.yaml needs a key that works in a URL, and a name"))
         if not COLOR.fullmatch(color):
-            problems.append(f"カテゴリー「{slug}」の color は #1f5fbf の形にしてください")
+            problems.append(say(f"カテゴリー「{slug}」の color は #1f5fbf の形にしてください", f"color of category \"{slug}\" must look like #1f5fbf"))
         categories[slug] = {"slug": slug, "name": value.get("name", ""), "description": value.get("description", ""), "color": color}
     if not categories:
-        problems.append("blog.yaml の categories に、1つ以上のカテゴリーを書いてください")
+        problems.append(say("blog.yaml の categories に、1つ以上のカテゴリーを書いてください", "categories in blog.yaml needs at least one category"))
     if not COLOR.fullmatch(accent):
-        problems.append("blog.yaml の accent は #1f5fbf の形にしてください")
+        problems.append(say("blog.yaml の accent は #1f5fbf の形にしてください", "accent in blog.yaml must look like #1f5fbf"))
 
     per_page = str(raw.get("posts_per_page") or "10")
     if not per_page.isdigit() or int(per_page) < 1:
-        problems.append("blog.yaml の posts_per_page は1以上の数にしてください")
+        problems.append(say("blog.yaml の posts_per_page は1以上の数にしてください", "posts_per_page in blog.yaml must be a number, 1 or more"))
         per_page = "10"
 
     redirects: dict[str, str] = {}
@@ -195,18 +197,18 @@ def load_config(root: Path, preview_url: str = "") -> Config:
             if not re.match(r"https?://[^/]", new):
                 site_path(re.split(r"[?#]", new)[0])
         except ValueError:
-            problems.append(f"転送「{old}: {new}」は /前のURL/: /新しいURL/ の形にしてください（* や ? や .. は使えません）")
+            problems.append(say(f"転送「{old}: {new}」は /前のURL/: /新しいURL/ の形にしてください（* や ? や .. は使えません）", f"The redirect \"{old}: {new}\" must look like /old-url/: /new-url/ (*, ? and .. are not allowed)"))
             continue
         if plain.rstrip("/") in {k.rstrip("/") for k in redirects}:
-            problems.append(f"転送元 {old} が2回あります")
+            problems.append(say(f"転送元 {old} が2回あります", f"There are two redirects from {old}"))
         if unquote(new).rstrip("/") == plain.rstrip("/"):
-            problems.append(f"転送 {old} は、行き先と同じURLです。末尾の / の違いだけなら公開先が自動で送るので、この行を消してください")
+            problems.append(say(f"転送 {old} は、行き先と同じURLです。末尾の / の違いだけなら公開先が自動で送るので、この行を消してください", f"The redirect from {old} goes to the same URL. If only the final / differs, the host handles it for you, so remove this line"))
             continue
         redirects[plain] = new
 
     affiliate = section("affiliate", dict)
     author = section("author", dict)
-    domains = words(affiliate.get("domains", []), "affiliate の domains")
+    domains = words(affiliate.get("domains", []), say("affiliate の domains", "affiliate.domains"))
     markers = words(raw.get("markers", MARKERS), "markers")
     embeds = words(raw.get("embeds", []), "embeds")
     # 設定を全部読み終えてから判定する。この下で新しく読まない

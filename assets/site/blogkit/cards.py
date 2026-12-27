@@ -19,6 +19,8 @@ import re
 
 import markdown
 
+from .say import say
+
 BOXES = ("conclusion", "point", "note", "warning")
 FIELDS = ("name", "desc", "spec", "link")
 _OPEN = re.compile(r":::([A-Za-z]+)\s*")
@@ -35,10 +37,10 @@ def _product(body: str, line: int, t: dict) -> str:
         key, sep, value = row.partition(":")
         key = key.strip()
         if not sep or key not in FIELDS or key in got:
-            raise ValueError(f"本文{line}行目の :::product に書けるのは {'・'.join(FIELDS)} を1回ずつです：{row.strip()}")
+            raise ValueError(say(f"本文{line}行目の :::product に書けるのは {'・'.join(FIELDS)} を1回ずつです：{row.strip()}", f":::product on line {line} of the text can only have {', '.join(FIELDS)}, once each: {row.strip()}"))
         got[key] = value.strip()
     if not got.get("name") or not re.fullmatch(r"https?://\S+", got.get("link", "")):
-        raise ValueError(f"本文{line}行目の :::product には name と、https:// から始まる link が要ります")
+        raise ValueError(say(f"本文{line}行目の :::product には name と、https:// から始まる link が要ります", f":::product on line {line} of the text needs a name and a link starting with https://"))
     rows = "".join(f'<p class="product-{k}">{html.escape(got[k])}</p>' for k in ("name", "desc", "spec") if got.get(k))
     return f'<div class="card product"><div>{rows}</div><a class="button" rel="sponsored noopener" href="{html.escape(got["link"])}">{html.escape(t["product_link"])}</a></div>'
 
@@ -58,16 +60,16 @@ def render(text: str, t: dict) -> str:
         closed = not fence and line.strip() == ":::"
         if opened:
             if kind:
-                raise ValueError(f"本文{start}行目の :::{kind} が閉じていません")
+                raise ValueError(say(f"本文{start}行目の :::{kind} が閉じていません", f":::{kind} on line {start} of the text is never closed"))
             if opened[1] not in (*BOXES, "product"):
-                raise ValueError(f"本文{no}行目の :::{opened[1]} は使えません（{'・'.join((*BOXES, 'product'))}）")
+                raise ValueError(say(f"本文{no}行目の :::{opened[1]} は使えません（{'・'.join((*BOXES, 'product'))}）", f":::{opened[1]} on line {no} of the text is not available (use {', '.join((*BOXES, 'product'))})"))
             kind, start, buf = opened[1], no, []
         elif closed:
             if not kind:
-                raise ValueError(f"本文{no}行目の ::: に、始まりがありません")
+                raise ValueError(say(f"本文{no}行目の ::: に、始まりがありません", f"::: on line {no} of the text closes a box that was never opened"))
             body = "\n".join(buf).strip()
             if not body:
-                raise ValueError(f"本文{start}行目の :::{kind} の中身が空です")
+                raise ValueError(say(f"本文{start}行目の :::{kind} の中身が空です", f":::{kind} on line {start} of the text is empty"))
             cards.append(_product(body, start, t) if kind == "product" else
                          f'<div class="card {kind}"><p class="card-label">{html.escape(t["cards"][kind])}</p>{to_html(body)}</div>')
             out += ["", f"<div data-card=\"{len(cards) - 1}\"></div>", ""]
@@ -75,6 +77,6 @@ def render(text: str, t: dict) -> str:
         else:
             (buf if kind else out).append(line)
     if kind:
-        raise ValueError(f"本文{start}行目の :::{kind} が閉じていません")
+        raise ValueError(say(f"本文{start}行目の :::{kind} が閉じていません", f":::{kind} on line {start} of the text is never closed"))
     page = to_html("\n".join(out))
     return re.sub(r'<div data-card="(\d+)"></div>', lambda m: cards[int(m[1])], page)

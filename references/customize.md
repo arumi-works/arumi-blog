@@ -1,27 +1,29 @@
-# 設定と見た目
+# Settings and looks
 
 ## blog.yaml
 
-サイトごとの違いは全部ここ。各行の説明はファイルの中にある。`#` で始まる色の値は、必ず `"` で囲む。
+Everything that differs between sites goes here. Each line is explained in the file. Always put `"` around color values that start with `#`.
 
-## 見た目（theme/）
+## Looks (theme/)
 
-| ファイル | 中身 |
+| File | What it holds |
 | --- | --- |
-| `style.css` | 全体の見た目。まず頭の変数（色、書体、幅）を変える |
-| `base.html` | 全ページの枠。上の案内と下の案内 |
-| `home.html`・`list.html`・`post.html`・`page.html`・`search.html`・`404.html` | 各ページ |
-| `parts.html` | 記事の一覧、日付とカテゴリー、ページ送り |
-| `head-extra.html` | アクセス解析や確認用のタグ |
-| `site.js` | 検索と、スマホで目次を閉じる動き |
-| `strings.ja.yaml`・`strings.en.yaml` | 画面の文言。別の言葉は、写して訳し、`blog.yaml` の `language` に書く |
+| `style.css` | The overall look. Start with the variables at the top (colors, fonts, widths) |
+| `base.html` | The frame of every page, with the top and bottom navigation |
+| `home.html`, `list.html`, `post.html`, `page.html`, `search.html`, `404.html` | The individual pages |
+| `parts.html` | Post lists, dates and categories, paging |
+| `head-extra.html` | Tags for analytics or site verification |
+| `site.js` | Search, and closing the table of contents on phones |
+| `strings.ja.yaml`, `strings.en.yaml` | Text on the pages. For another language, copy and translate one, then set `language` in `blog.yaml` |
 
-テンプレートは Jinja2。サイト内のリンクは必ず `{{ "/about/" | url }}`、SNSなどに渡す丸ごとのURLは `| absolute` を通す。直に書くと、下の階層で公開したときに切れる。
+The program's own messages are in Japanese when `language` is `ja`, and in English for every other language.
 
-`static/` に置いたファイルは、記事から使っていなくても**全部公開される**。書体や画像を置くと、同じ名前でサイトの一番上に出る（`static/font.woff2` → `/font.woff2`）。書体は、配ってよい利用条件かを確かめる。`static/icon.svg` は、そのブログの印に替える。
+Templates use Jinja2. Always write links within the site as `{{ "/about/" | url }}`, and use `| absolute` for full URLs given to social media and the like. Links written directly break when the blog is published in a subfolder.
 
-見た目を変えたら、パソコンとスマホの幅で、長い題名、画像のない記事、表のある記事を見る。文字と背景の差、キーボードだけで動かせることも保つ。
+Files in `static/` are **all public**, even if no post uses them. A font or image placed there appears at the top of the site under the same name (`static/font.woff2` → `/font.woff2`). Check that a font's license allows you to distribute it. Replace `static/icon.svg` with the blog's own icon.
 
-## 仕組み（blogkit/）
+After changing the look, check a long title, a post without an image, and a post with a table, at desktop and phone widths. Keep enough contrast between text and background, and make sure everything works with the keyboard alone.
 
-サイトごとに書き換えない。足りない機能は、まず `theme/` でできないかを考える。新しい版は `new_site.py <ブログ> --upgrade` で入る。入れたら、`python -m pip install -r requirements.txt` で部品をそろえてから `python blog.py preview` を動かす。`theme/` は変わらないので、版の間でテンプレートに渡すものが変わったときは、`preview` の結果を見て直す。
+## The program (blogkit/)
+
+Do not edit it for one site. If something is missing, first see whether `theme/` can do it. Install a new version with `new_site.py <blog> --upgrade`. Then update the dependencies with `python -m pip install -r requirements.txt` and run `python blog.py preview`. `theme/` is not changed, so if a new version passes different things to the templates, fix them by looking at the `preview` result.

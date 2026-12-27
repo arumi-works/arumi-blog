@@ -1,5 +1,5 @@
 {
-  // dist/ をそのまま配る。プログラムは動かさない
+  // dist/ をそのまま配る。プログラムは動かさない / Serves dist/ as it is; runs no code
   "name": "__SLUG__",
   "compatibility_date": "__TODAY__",
   "assets": {
@@ -8,5 +8,6 @@
     "not_found_handling": "404-page"
   }
   // 独自ドメインで公開するときは、上の } の後ろに , を足して、次の行を有効にする
+  // For your own domain, add a comma after the } above and uncomment the next line
   // "routes": [{ "pattern": "blog.example.net", "custom_domain": true }]
 }
