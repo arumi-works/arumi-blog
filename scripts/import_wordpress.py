@@ -31,6 +31,7 @@ from bs4 import BeautifulSoup
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "assets" / "site"))
+from blogkit.content import usable_url  # noqa: E402
 from blogkit.safety import TAGS, clean, inside, site_path  # noqa: E402
 from blogkit.say import say, use_blog  # noqa: E402
 
@@ -314,7 +315,7 @@ class Importer:
                     self.notes.append(say(f"{where}：トップに使われていた固定ページ。/{slug}/ に置いた", f"{where}: this page was the front page. It is now at /{slug}/"))
                 elif "?" in path:
                     self.notes.append(say(f"{where}：前のURL {path} は「?」付きなので、転送できない", f"{where}: the old URL {path} contains a ?, so it cannot be redirected"))
-                elif not path.endswith("/") or not re.fullmatch(r"/(?:[\w.~-]+/)+", path):
+                elif not usable_url(path):
                     self.move(moves, path, f"/{slug}/", where)
                 elif path != f"/{slug}/":
                     front["url"] = path

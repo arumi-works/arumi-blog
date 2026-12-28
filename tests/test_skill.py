@@ -13,11 +13,13 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
@@ -29,7 +31,8 @@ from PIL.PngImagePlugin import PngInfo
 
 SKILL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL / "assets" / "site"))
-from blogkit import ftp, say  # noqa: E402
+from blogkit import VERSION, ftp, say  # noqa: E402
+from blogkit.changes import changes  # noqa: E402
 from blogkit.cards import render  # noqa: E402
 from blogkit.config import BlogError, load_config  # noqa: E402
 from blogkit.output import build  # noqa: E402
@@ -41,6 +44,23 @@ T = {"product_link": "見る", "cards": {"conclusion": "結論", "point": "ポ�
 def run(script, *args):
     return subprocess.run([sys.executable, str(SKILL / "scripts" / script), *map(str, args)], capture_output=True, text=True,
                           encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args],
+                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
+def commit(root):
+    if not (root / ".git").exists():
+        git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "x")
+
+
+def contents(folder, *skip):
+    return {f.relative_to(folder).as_posix(): f.read_bytes() for f in folder.rglob("*")
+            if f.is_file() and not {".git", "__pycache__", *skip} & set(f.relative_to(folder).parts)}
 
 
 class SiteCase(unittest.TestCase):
@@ -395,7 +415,8 @@ class BuildTest(SiteCase):
     def test_upgrade_keeps_content(self):
         (self.root / "blog.py").write_text("old")
         self.config("posts_per_page: 10", "posts_per_page: 3")
-        got = run("new_site.py", self.root, "--upgrade")
+        commit(self.root)
+        got = run("new_site.py", self.root, "--upgrade", "--discard-edits")
         self.assertEqual(got.returncode, 0)
         self.assertLess(got.stdout.index("pip install -r requirements.txt"), got.stdout.index("blog.py preview"))
         self.assertIn("posts_per_page: 3", (self.root / "blog.yaml").read_text(encoding="utf-8"))
@@ -406,6 +427,7 @@ class BuildTest(SiteCase):
         import new_site
         before = {f.name: f.read_bytes() for f in (self.root / "blogkit").iterdir() if f.is_file()}
         (self.root / "blog.py").write_text("old")
+        commit(self.root)
         rename = Path.rename
 
         def broken(self, target):
@@ -413,10 +435,71 @@ class BuildTest(SiteCase):
                 raise OSError("書けない")
             return rename(self, target)
         with mock.patch.object(Path, "rename", broken), self.assertRaises(OSError):
-            new_site.upgrade(self.root)
+            new_site.upgrade(self.root, discard=True)
         self.assertEqual({f.name: f.read_bytes() for f in (self.root / "blogkit").iterdir() if f.is_file()}, before)
         self.assertEqual((self.root / "blog.py").read_text(), "old")
         self.assertTrue((self.root / "requirements.txt").exists())
+
+    def test_upgrade_waits_until_it_can_be_undone(self):
+        def refused(word, *args):
+            before = contents(self.root)
+            got = run("new_site.py", self.root, "--upgrade", *args)
+            self.assertNotEqual(got.returncode, 0)
+            self.assertIn(word, got.stderr)
+            self.assertEqual(contents(self.root), before)
+        refused("コミットしてから")                                  # git の外
+        commit(self.root)
+        self.assertEqual(run("new_site.py", self.root, "--upgrade").returncode, 0)
+        with (self.root / "blogkit/cards.py").open("a", encoding="utf-8") as f:
+            f.write("# mine\n")
+        refused("コミットしてから", "--discard-edits")               # 書き換えて、記録していない
+        commit(self.root)
+        refused("blogkit/cards.py")
+        (self.root / "blogkit/installed.json").unlink()
+        commit(self.root)
+        refused("控えがなく")
+        self.assertEqual(run("new_site.py", self.root, "--upgrade", "--discard-edits").returncode, 0)
+        record = self.root / "blogkit/installed.json"
+        record.write_text(record.read_text(encoding="utf-8").replace(VERSION, "99.0.0"), encoding="utf-8")
+        commit(self.root)
+        refused("99.0.0", "--discard-edits")
+
+    def test_upgrade_keeps_newer_packages(self):
+        f = self.root / "requirements.txt"
+        text = f.read_text(encoding="utf-8")
+        ours = re.search(r"Jinja2==\S+", text)[0]
+        f.write_text(text.replace(ours, "Jinja2==99.0.1").replace(re.search(r"nh3==\S+", text)[0], "nh3==0.0.1") + "extra-package==1.0\n", encoding="utf-8")
+        commit(self.root)
+        self.assertEqual(run("new_site.py", self.root, "--upgrade").returncode, 0)
+        self.assertEqual(f.read_text(encoding="utf-8"), text.replace(ours, "Jinja2==99.0.1") + "extra-package==1.0\n")
+
+    def test_changes(self):
+        self.post("moved")
+        self.post("gone")
+        commit(self.root)
+        clean = changes(self.root)
+        self.assertIn("増えるURL: 0\n中身が変わるURL: 0\n消えるURL: 0", clean)
+        (self.root / "posts/moved").rename(self.root / "posts/arrived")
+        shutil.rmtree(self.root / "posts/gone")
+        self.config("redirects: {}", "redirects:\n  /moved/: /arrived/")
+        self.post("hello", "直した本文です。", categories=["notes"])
+        got = changes(self.root)
+        self.assertRegex(got, r"増えるURL: 1\n  /arrived/\n")
+        self.assertRegex(got, r"消えるURL: 1\n  /gone/\n")
+        self.assertIn("  /hello/\n", got)
+        self.assertFalse((self.root / "dist").exists())
+        for wrong in ("no-such", "--output=x"):
+            with self.assertRaises(BlogError):
+                changes(self.root, wrong)
+
+    def test_changes_without_a_history(self):
+        with self.assertRaises(BlogError):
+            changes(self.root)
+
+    def test_names_that_git_would_ignore(self):
+        self.post("preview")
+        commit(self.root)
+        self.assertIn("posts/preview/index.md", git(self.root, "ls-files"))
 
     def test_worker_name(self):
         for url, name in (("https://my-blog.someone.workers.dev", "my-blog"), ("https://blog.example.net", "blog-example-net")):
@@ -426,6 +509,89 @@ class BuildTest(SiteCase):
 
     def test_existing_folder_is_not_touched(self):
         self.assertNotEqual(run("new_site.py", self.root, "--name", "x").returncode, 0)
+
+
+class OldUrlTest(SiteCase):
+    """WordPressから移したブログで使われているURL。下の階層に置いても同じに動く。"""
+
+    def test_punctuation_in_urls(self):
+        for site in ("https://blog.example.net", "https://blog.example.net/sub"):
+            with self.subTest(site):
+                f = self.root / "blog.yaml"
+                f.write_text(re.sub(r"(?m)^url: .*", f'url: "{site}"', f.read_text(encoding="utf-8")).replace("redirects: {}", "redirects:\n  /前、の？/: /猫・犬、どっち？/"), encoding="utf-8")
+                self.post("cats", url="/猫・犬、どっち？/")
+                self.post("linked", "[次](/猫・犬、どっち？/)")
+                self.build()
+                self.assertIn("本文です。", self.read("猫・犬、どっち？/index.html"))
+                quoted = "/%E7%8C%AB%E3%83%BB%E7%8A%AC%E3%80%81%E3%81%A9%E3%81%A3%E3%81%A1%EF%BC%9F/"
+                self.assertIn(f"<loc>{site}{quoted}</loc>", self.read("sitemap.xml"))
+                self.assertIn(f'href="{urlsplit(site).path}{quoted}"', self.read("linked/index.html"))
+                self.assertIn(quoted, self.read("前、の？/index.html"))
+
+    def test_urls_that_cannot_work(self):
+        for url in ("/a b/", "/a　b/", "/a\\b/", "/a%20b/", "/a?b/", "/a#b/", '/a"b/', "/a'b/", "/a<b/", "/a&b/", "/a*b/", "/a:b/", "/a|b/", "/../a/", "/a/./b/", "/a//b/", "/a", "a/", "/", "/a\u200bb/", "/a\u202eb/"):
+            self.post("bad", url=url)
+            with self.subTest(url):
+                self.stops("posts/bad/index.md", "url")
+
+    def test_old_feed_address_is_a_feed(self):
+        self.build()
+        self.assertEqual(self.read("feed/index.html"), self.read("feed.xml"))
+        self.assertIn("application/rss+xml", self.read("feed/.htaccess"))
+        self.assertIn("/feed /feed.xml 301", self.read("_redirects"))
+        self.config("redirects: {}", "redirects:\n  /feed/: /hello/")
+        self.build()
+        self.assertIn("/hello/", self.read("feed/index.html"))
+        self.assertFalse((self.root / "dist/feed/.htaccess").exists())
+
+    def test_every_post_in_templates(self):
+        self.config("posts_per_page: 10", "posts_per_page: 1")
+        base = self.root / "theme/base.html"
+        base.write_text(base.read_text(encoding="utf-8").replace("</body>", "<i>{{ all_posts | map(attribute='slug') | sort | join(',') }}</i></body>"), encoding="utf-8")
+        self.build()
+        self.assertIn("<i>first-publish,hello,writing-guide</i>", self.read("index.html"))
+
+    def test_page_kept_out_of_search(self):
+        (self.root / "pages/thanks.md").write_text("---\ntitle: 送りました\nmenu: false\nnoindex: true\n---\n\nありがとうございます。\n", encoding="utf-8")
+        self.build()
+        self.assertIn('content="noindex"', self.read("thanks/index.html"))
+        self.assertNotIn("/thanks/", self.read("sitemap.xml"))
+        self.assertNotIn('content="noindex"', self.read("about/index.html"))
+        self.post("post", noindex="true")
+        self.stops("noindex")
+
+
+class OldBlogTest(unittest.TestCase):
+    """前の版で作り、見た目と設定を変えたブログ（old-blogs/）が、新しくしても壊れず、戻せて、控えから作り直せる。"""
+
+    def build(self, root):
+        got = subprocess.run([sys.executable, "blog.py", "build"], cwd=root, capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
+        self.assertEqual(got.returncode, 0, got.stderr)
+        return contents(root / "dist")
+
+    def test_upgrade_go_back_and_restore(self):
+        for saved in sorted((SKILL / "tests/old-blogs").glob("*.zip")):
+            with self.subTest(saved.stem), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp).resolve() / "blog"
+                zipfile.ZipFile(saved).extractall(root)
+                commit(root)
+                source, site = contents(root), self.build(root)
+                got = run("new_site.py", root, "--upgrade")
+                self.assertEqual(got.returncode, 0, got.stderr)
+                self.assertIn(f"{saved.stem} → {VERSION}", got.stdout)
+                mine = lambda files: {k: v for k, v in files.items() if not k.startswith(("blogkit/", "dist/")) and k not in ("blog.py", "requirements.txt")}
+                self.assertEqual(mine(contents(root)), mine(source))
+                new = self.build(root)
+                self.assertEqual(set(site) - set(new), set())                       # 公開済みのURLが残る
+                self.assertIn("MY THEME", new["hello/index.html"].decode())
+                self.assertEqual(new["old-post/index.html"], site["old-post/index.html"])
+                commit(root)
+                git(root, "bundle", "create", str(root.parent / "blog.bundle"), "--all")
+                git(root.parent, "clone", "-q", "-b", "main", "blog.bundle", "restored")
+                self.assertEqual(self.build(root.parent / "restored"), new)          # 控えだけから作り直せる
+                git(root, "revert", "--no-edit", "HEAD")
+                self.assertEqual(contents(root, "dist"), source)
+                self.assertEqual(self.build(root), site)                             # 前の版に戻せる
 
 
 class SubfolderTest(SiteCase):
@@ -815,6 +981,7 @@ class SkillFileTest(unittest.TestCase):
         self.assertLessEqual(len(front["description"]), 1024)
         for link in re.findall(r"`((?:references|scripts|assets)/[\w./-]+)`", text + (SKILL / "SKILL.ja.md").read_text(encoding="utf-8")):
             self.assertTrue((SKILL / link).exists(), link)
+        self.assertEqual(front["metadata"]["version"], VERSION)
         plugin = SKILL / ".claude-plugin" / "plugin.json"
         if plugin.exists():
             self.assertEqual(json.loads(plugin.read_text(encoding="utf-8"))["version"], front["metadata"]["version"])
