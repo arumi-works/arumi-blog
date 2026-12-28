@@ -14,6 +14,8 @@ AIに頼んで、WordPressを使わないブログを作り、GitHubから公開
 
 ![動きの多いテーマの例。スクロールするとクリームソーダの海が満ち、記事を開くと絵がつながって動く](docs/motion-sample.gif)
 
+[**触ってみる**](https://arumi-blog-motion.arumi-contact.workers.dev/)
+
 Claude Code なら、1行で入ります。
 
 ```

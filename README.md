@@ -14,6 +14,8 @@ You can rework the whole look in `theme/`. Here is an example: a theme full of m
 
 ![An example of a theme full of motion: scrolling fills the page with cream soda, and a picture carries over into its post when you open it](docs/motion-sample.gif)
 
+[**Try it**](https://arumi-blog-motion.arumi-contact.workers.dev/)
+
 Install it for Claude Code with one command:
 
 ```
