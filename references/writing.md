@@ -17,6 +17,8 @@ url: /2025/03/old-post/         # only to keep an old URL
 ---
 ```
 
+`url` can contain characters such as 、 ・ and ？. Spaces, and ASCII symbols other than `-` `.` `_` `~`, are not allowed.
+
 Start the text with `##` (the title is added for you). Put photos and PDFs in the same folder and refer to them by file name.
 
 - Photo: `![what the photo shows](photo.jpg "caption under the photo")`
@@ -33,6 +35,14 @@ link: https://…
 ```
 
 A link counts as an ad if it is in `:::product` or its domain is in `affiliate.domains` in `blog.yaml`. If you put an ad link in ordinary text, add its domain to `domains`.
+
+## Fixed pages
+
+`about.md` in `pages/` becomes `/about/`. `title`, `description`, `image`, `draft`, and `url` work as in posts. There are three more settings.
+
+- `order: 2`: the position in the menu at the top
+- `menu: false`: keep it out of the menu
+- `noindex: true`: ask search engines not to list it, and leave it out of the sitemap (for example, the "message sent" page of a contact form). Anyone who knows the URL can still open it
 
 ## Steps
 

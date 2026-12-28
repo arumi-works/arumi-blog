@@ -86,7 +86,7 @@ class Site:
         months = sorted({(p.date.year, p.date.month) for p in posts}, reverse=True)
         used = [c for c in cfg.categories.values() if any(c in p.categories for p in posts)]
         self.env.globals.update(
-            site=cfg, t=cfg.t, menu=[p for p in pages if p.menu], all_categories=used, year=now.year, feed=FEED, preview=preview,
+            site=cfg, t=cfg.t, all_posts=posts, menu=[p for p in pages if p.menu], all_categories=used, year=now.year, feed=FEED, preview=preview,
             count=lambda c: sum(c in p.categories for p in posts),
             months=[dict(year=y, month=f"{m:02d}", url=f"/{y}/{m:02d}/", count=sum((p.date.year, p.date.month) == (y, m) for p in posts)) for y, m in months])
         self.month_keys = months
@@ -145,7 +145,7 @@ class Site:
         for p in self.pages:
             # 広告の断り。テンプレートではなくここで足すと、前に作ったブログでも、仕組みを新しくするだけで出る
             notice = Markup('<p class="disclosure">{}</p>\n').format(cfg.disclosure) if p.sponsored and cfg.disclosure else Markup("")
-            self.add(p.url, "page.html", p.title, description=p.description, image=p.image, post=p, body=notice + Markup(p.body))
+            self.add(p.url, "page.html", p.title, description=p.description, index=p.index, image=p.image, post=p, body=notice + Markup(p.body))
         self.add("/search/", "search.html", cfg.t["search"], index=False)
         self.add("/404.html", "404.html", cfg.t["not_found"], index=False)
 
@@ -183,7 +183,11 @@ class Site:
             pattern = re.escape(bare[1:]) + ("" if is_file else "/?")
             escaped = re.sub(r"([%$])", r"\\\1", dest)   # Apache では % と $ に別の意味がある
             apache.append(f'RewriteRule "^{pattern}$" "{escaped}" [R=301,NE,L]')
-            if not is_file or stub.endswith((".html", ".htm")):
+            if bare == "/feed" and new == FEED:
+                # 転送が効かない公開先でも、RSSを読むアプリに中身が届くように、同じものを置く
+                self.files[stub] = self.files[FEED]
+                self.files["/feed/.htaccess"] = "ForceType 'application/rss+xml; charset=utf-8'\n"
+            elif not is_file or stub.endswith((".html", ".htm")):
                 self.files[stub] = (f'<!DOCTYPE html><html lang="{cfg.language}"><meta charset="utf-8"><meta name="robots" content="noindex"><title>{escape(cfg.name)}</title>'
                                     f'<link rel="canonical" href="{escape(cfg.absolute(new) if local else new)}"><meta http-equiv="refresh" content="0;url={escape(dest)}"><a href="{escape(dest)}">{escape(dest)}</a></html>\n')
         self.files["/_redirects"] = "\n".join(cloud) + "\n"
@@ -268,7 +272,7 @@ def check_links(out: Path, cfg: Config, files: dict[str, str]) -> list[str]:
     moved = {unquote(k).rstrip("/") for k in ("/feed/", *cfg.redirects)}
     bad: dict[str, str] = {}
     ids: dict[str, set[str]] = {}
-    pages = {n: BeautifulSoup(text, "html.parser") for n, text in files.items() if n.endswith(".html")}
+    pages = {n: BeautifulSoup(text, "html.parser") for n, text in files.items() if n.endswith(".html") and text != files.get(FEED)}
     for name, soup in pages.items():
         ids[name] = {x["id"] for x in soup.find_all(id=True)}
     for name, soup in pages.items():

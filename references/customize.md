@@ -18,7 +18,7 @@ Everything that differs between sites goes here. Each line is explained in the f
 
 The program's own messages are in Japanese when `language` is `ja`, and in English for every other language.
 
-Templates use Jinja2. Always write links within the site as `{{ "/about/" | url }}`, and use `| absolute` for full URLs given to social media and the like. Links written directly break when the blog is published in a subfolder.
+Templates use Jinja2. Always write links within the site as `{{ "/about/" | url }}`, and use `| absolute` for full URLs given to social media and the like. Links written directly break when the blog is published in a subfolder. `all_posts` holds every published post, newest first, for things like a calendar or a list of a series.
 
 Files in `static/` are **all public**, even if no post uses them. A font or image placed there appears at the top of the site under the same name (`static/font.woff2` → `/font.woff2`). Check that a font's license allows you to distribute it. Replace `static/icon.svg` with the blog's own icon.
 

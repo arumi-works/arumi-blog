@@ -511,6 +511,56 @@ class BuildTest(SiteCase):
         self.assertNotEqual(run("new_site.py", self.root, "--name", "x").returncode, 0)
 
 
+class OldUrlTest(SiteCase):
+    """WordPressから移したブログで使われているURL。下の階層に置いても同じに動く。"""
+
+    def test_punctuation_in_urls(self):
+        for site in ("https://blog.example.net", "https://blog.example.net/sub"):
+            with self.subTest(site):
+                f = self.root / "blog.yaml"
+                f.write_text(re.sub(r"(?m)^url: .*", f'url: "{site}"', f.read_text(encoding="utf-8")).replace("redirects: {}", "redirects:\n  /前、の？/: /猫・犬、どっち？/"), encoding="utf-8")
+                self.post("cats", url="/猫・犬、どっち？/")
+                self.post("linked", "[次](/猫・犬、どっち？/)")
+                self.build()
+                self.assertIn("本文です。", self.read("猫・犬、どっち？/index.html"))
+                quoted = "/%E7%8C%AB%E3%83%BB%E7%8A%AC%E3%80%81%E3%81%A9%E3%81%A3%E3%81%A1%EF%BC%9F/"
+                self.assertIn(f"<loc>{site}{quoted}</loc>", self.read("sitemap.xml"))
+                self.assertIn(f'href="{urlsplit(site).path}{quoted}"', self.read("linked/index.html"))
+                self.assertIn(quoted, self.read("前、の？/index.html"))
+
+    def test_urls_that_cannot_work(self):
+        for url in ("/a b/", "/a　b/", "/a\\b/", "/a%20b/", "/a?b/", "/a#b/", '/a"b/', "/a'b/", "/a<b/", "/a&b/", "/a*b/", "/a:b/", "/a|b/", "/../a/", "/a/./b/", "/a//b/", "/a", "a/", "/", "/a\u200bb/", "/a\u202eb/"):
+            self.post("bad", url=url)
+            with self.subTest(url):
+                self.stops("posts/bad/index.md", "url")
+
+    def test_old_feed_address_is_a_feed(self):
+        self.build()
+        self.assertEqual(self.read("feed/index.html"), self.read("feed.xml"))
+        self.assertIn("application/rss+xml", self.read("feed/.htaccess"))
+        self.assertIn("/feed /feed.xml 301", self.read("_redirects"))
+        self.config("redirects: {}", "redirects:\n  /feed/: /hello/")
+        self.build()
+        self.assertIn("/hello/", self.read("feed/index.html"))
+        self.assertFalse((self.root / "dist/feed/.htaccess").exists())
+
+    def test_every_post_in_templates(self):
+        self.config("posts_per_page: 10", "posts_per_page: 1")
+        base = self.root / "theme/base.html"
+        base.write_text(base.read_text(encoding="utf-8").replace("</body>", "<i>{{ all_posts | map(attribute='slug') | sort | join(',') }}</i></body>"), encoding="utf-8")
+        self.build()
+        self.assertIn("<i>first-publish,hello,writing-guide</i>", self.read("index.html"))
+
+    def test_page_kept_out_of_search(self):
+        (self.root / "pages/thanks.md").write_text("---\ntitle: 送りました\nmenu: false\nnoindex: true\n---\n\nありがとうございます。\n", encoding="utf-8")
+        self.build()
+        self.assertIn('content="noindex"', self.read("thanks/index.html"))
+        self.assertNotIn("/thanks/", self.read("sitemap.xml"))
+        self.assertNotIn('content="noindex"', self.read("about/index.html"))
+        self.post("post", noindex="true")
+        self.stops("noindex")
+
+
 class OldBlogTest(unittest.TestCase):
     """前の版で作り、見た目と設定を変えたブログ（old-blogs/）が、新しくしても壊れず、戻せて、控えから作り直せる。"""
 

@@ -16,7 +16,7 @@ from .config import BlogError, load_config
 from .output import build
 from .say import say
 
-QUIET = {"_redirects", "_headers", ".htaccess", ".assetsignore", ".nojekyll", "search.json", "sitemap.xml", "feed.xml", "robots.txt"}
+QUIET = {"_redirects", "_headers", ".htaccess", ".assetsignore", ".nojekyll", "search.json", "sitemap.xml", "feed.xml", "feed/index.html", "feed/.htaccess", "robots.txt"}
 SHOWN = 20
 
 

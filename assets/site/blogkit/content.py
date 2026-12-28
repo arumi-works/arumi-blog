@@ -20,7 +20,7 @@ from .say import say
 SLUG = re.compile(r"\w[\w-]*")
 RESERVED = {"category", "page", "search", "static", "media", "feed"}
 KEYS = {"title", "description", "image", "draft", "url"}
-EXTRA = {"post": {"date", "updated", "categories"}, "page": {"order", "menu"}}
+EXTRA = {"post": {"date", "updated", "categories"}, "page": {"order", "menu", "noindex"}}
 IMAGES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 _FRONT = re.compile(r"\A\ufeff?---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.S)
 _BARE_URL = re.compile(r"https?://[^\s<>\"'、。，．（）「」『』【】)]+")
@@ -45,12 +45,18 @@ class Entry:
     minutes: int = 1
     order: int = 0
     menu: bool = True
+    index: bool = True              # False なら、検索サイトとサイトマップに出さない
     assets: dict[str, Path] = field(default_factory=dict)   # サイト内のパス → 元のファイル
 
 
 def usable(slug: str) -> bool:
     """記事や固定ページの名前（URL）に使えるか。一覧などの自動で作るページとぶつかる名前は使えない。"""
     return bool(SLUG.fullmatch(slug)) and slug not in RESERVED and not re.fullmatch(r"\d{4}", slug)
+
+
+def usable_url(url: str) -> bool:
+    """記事や固定ページの url に書けるか。日本語のURLにある「、」「・」「？」なども使える。英数字以外の半角記号と、見えない文字は使えない。"""
+    return bool(re.fullmatch(r"/(?:(?!\.{1,2}/)(?:[\w.~-]|[^\x00-\x7f])+/)+", url)) and url.isprintable()
 
 
 def _date(value: str, cfg: Config) -> dt.datetime:
@@ -60,7 +66,7 @@ def _date(value: str, cfg: Config) -> dt.datetime:
 
 def _flag(value: str) -> bool:
     if str(value).lower() not in ("true", "false", "yes", "no"):
-        raise ValueError(say(f"draft と menu は true か false にしてください（いまは「{value}」）。使わないなら、行ごと消してください", f"draft and menu must be true or false (now \"{value}\"). If you don't need the setting, delete the whole line"))
+        raise ValueError(say(f"draft・menu・noindex は true か false にしてください（いまは「{value}」）。使わないなら、行ごと消してください", f"draft, menu and noindex must be true or false (now \"{value}\"). If you don't need the setting, delete the whole line"))
     return value.lower() in ("true", "yes")
 
 
@@ -241,8 +247,8 @@ def _entry(kind: str, slug: str, source: Path, cfg: Config, now: dt.datetime, pr
     if not title:
         problems.append(say("title（題名）が空です", "title is empty"))
     url = meta.get("url") or f"/{slug}/"
-    if not re.fullmatch(r"/(?:[\w.~-]+/)+", url) or "/../" in url or "/./" in url:
-        problems.append(say(f"url「{url}」は /名前/ の形にしてください", f"url \"{url}\" must look like /name/"))
+    if not usable_url(url):
+        problems.append(say(f"url「{url}」は /名前/ の形にしてください（空白と、- . _ ~ 以外の半角記号は使えません）", f"url \"{url}\" must look like /name/ (no spaces, and no ASCII symbols other than - . _ ~)"))
     status = "draft" if draft else ""
     entry = Entry(kind=kind, slug=slug, title=title, url=url, description=meta.get("description", ""))
     if kind == "post":
@@ -266,6 +272,7 @@ def _entry(kind: str, slug: str, source: Path, cfg: Config, now: dt.datetime, pr
         order = meta.get("order") or "0"
         entry.order = int(order) if order.lstrip("-").isdigit() else 0
         entry.menu = _flag(meta.get("menu", "true"))
+        entry.index = not _flag(meta.get("noindex", "false"))
     if status and not preview:
         problems.clear()   # まだ出さないものの間違いで、公開中のサイトの更新を止めない
         return None
