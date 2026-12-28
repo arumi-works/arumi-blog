@@ -10,6 +10,10 @@ Listed in [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare).
 
 ![A blog made with the skill: the home page on a computer and a post on a phone](docs/screenshot-en.png)
 
+You can rework the whole look in `theme/`. Here is an example: a theme full of motion, made by asking an AI (in Japanese; the posts and the author are fictional, and this theme is not included in the skill).
+
+![An example of a theme full of motion: scrolling fills the page with cream soda, and a picture carries over into its post when you open it](docs/motion-sample.gif)
+
 Install it for Claude Code with one command:
 
 ```
