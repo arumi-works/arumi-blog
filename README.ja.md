@@ -10,6 +10,12 @@ AIに頼んで、WordPressを使わないブログを作り、GitHubから公開
 
 ![このスキルで作ったブログ。パソコンのトップページと、スマホの記事ページ](docs/screenshot-ja.png)
 
+見た目は `theme/` で作り替えられます。下は、AIに頼んで動きの多いテーマに作り替えた例です（記事も書き手も架空です。このテーマは、スキルには入っていません）。
+
+![動きの多いテーマの例。スクロールするとクリームソーダの海が満ち、記事を開くと絵がつながって動く](docs/motion-sample.gif)
+
+[**触ってみる**](https://arumi-blog-motion.arumi-contact.workers.dev/)
+
 Claude Code なら、1行で入ります。
 
 ```
