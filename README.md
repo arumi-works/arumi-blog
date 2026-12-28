@@ -31,6 +31,7 @@ git clone https://github.com/kshooto-cmyk/arumi-blog ~/.claude/skills/arumi-blog
 - Checks before publishing. Leftover work-in-progress markers, broken links within the site, or missing images stop the build, and nothing goes live. Links to other sites are not checked
 - Removes location and other metadata from photos (jpg, png, webp) in the published files. The originals in your repository still contain it, so be careful about who can see the repository
 - Adds a disclosure automatically to pages with a product box (`:::product`) or links to the affiliate domains you list
+- See which URLs would be added, changed, or removed before you publish. Updating the program leaves posts, settings, and the look alone, and can be undone
 - Imports posts, pages, and images from WordPress, keeping the same URLs where possible
 - Publishes automatically from GitHub:
 
@@ -68,7 +69,7 @@ Requires Python 3.11 or later.
 ## What has been tested
 
 - v0.1.0, for real (December 2026): publishing from GitHub Actions to Cloudflare, then pages, search data, and redirects on the published site. Using the search box was checked on a pre-release build
-- v0.2.0 (English support) to v0.2.2, locally only: the full test suite, and building a blog in each language
+- v0.2.0 (English support) to v0.3.0, locally only: the full test suite, and building a blog in each language. For v0.3.0, also updating blogs made with v0.1.0 and v0.2.2, going back to the earlier version, and rebuilding from a backup
 - Importing from WordPress, with a real WordPress 7.2 set up for practice (December 2026): about 130 posts with images, video, tables, and Japanese URLs. Not yet tried on a long-running site with many plugins
 - Locally only (in testing): uploading to shared hosting, and publishing to GitHub Pages
 

@@ -26,4 +26,4 @@ After changing the look, check a long title, a post without an image, and a post
 
 ## The program (blogkit/)
 
-Do not edit it for one site. If something is missing, first see whether `theme/` can do it. Install a new version with `new_site.py <blog> --upgrade`. Then update the dependencies with `python -m pip install -r requirements.txt` and run `python blog.py preview`. `theme/` is not changed, so if a new version passes different things to the templates, fix them by looking at the `preview` result.
+Do not edit it for one site. If something is missing, first see whether `theme/` can do it. Install a new version with `new_site.py <blog> --upgrade`, following `update-and-restore.md`. `theme/` is not changed, so if a new version passes different things to the templates, fix them by looking at the `preview` result.

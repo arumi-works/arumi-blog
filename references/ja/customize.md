@@ -26,4 +26,4 @@
 
 ## 仕組み（blogkit/）
 
-サイトごとに書き換えない。足りない機能は、まず `theme/` でできないかを考える。新しい版は `new_site.py <ブログ> --upgrade` で入る。入れたら、`python -m pip install -r requirements.txt` で部品をそろえてから `python blog.py preview` を動かす。`theme/` は変わらないので、版の間でテンプレートに渡すものが変わったときは、`preview` の結果を見て直す。
+サイトごとに書き換えない。足りない機能は、まず `theme/` でできないかを考える。新しい版は `new_site.py <ブログ> --upgrade` で入る。手順は `update-and-restore.md`。`theme/` は変わらないので、版の間でテンプレートに渡すものが変わったときは、`preview` の結果を見て直す。

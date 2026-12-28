@@ -4,7 +4,7 @@ description: Build, migrate from WordPress, and run a standalone static blog pub
 license: MIT
 compatibility: Python 3.11 or later. Sending to Cloudflare also needs Node.js 22.19 or later
 metadata:
-  version: "0.2.2"
+  version: "0.3.0"
 ---
 
 # Build and run a static blog
@@ -24,6 +24,7 @@ The blog itself lives in `assets/site/`, and `scripts/new_site.py` copies it int
 | Write or fix a post | `references/writing.md` |
 | Publish, or change where it is published | `references/hosting.md` |
 | Change the look, or understand a setting | `references/customize.md` |
+| Update the program, go back to an earlier state, or make a backup | `references/update-and-restore.md` |
 
 If `blog.yaml` and `blogkit/` already exist, work in that repository instead of starting over, and follow its `AGENTS.md`.
 

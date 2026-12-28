@@ -15,6 +15,7 @@
 | 記事を書く・直す | `references/ja/writing.md` |
 | 公開する、公開先を変える | `references/ja/hosting.md` |
 | 見た目を変える、設定の意味を知る | `references/ja/customize.md` |
+| 仕組みを新しくする、前の状態に戻す、控えを取る | `references/ja/update-and-restore.md` |
 
 `blog.yaml` と `blogkit/` がもうあるなら、作り直さずにそのリポジトリで作業する。そこの `AGENTS.md` に従う。
 

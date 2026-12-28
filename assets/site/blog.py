@@ -3,6 +3,7 @@
 
     python blog.py new my-post --title "題名"   下書きを1本足す / add a draft post
     python blog.py preview                      下書きも入れて作り、手元で見る（preview/） / build with drafts and look at it locally
+    python blog.py changes                      公開中（main）と比べて、増える・変わる・消えるURLを見る / compare with what is live (main)
     python blog.py build                        公開する形を作る（dist/）。問題があれば作らずに止まる / build for publishing; stops if anything is wrong
 """
 
@@ -16,6 +17,7 @@ import json
 import sys
 from pathlib import Path
 
+from blogkit.changes import changes
 from blogkit.config import BlogError, load_config
 from blogkit.content import usable
 from blogkit.output import build
@@ -73,10 +75,14 @@ def main() -> int:
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--no-serve", action="store_true", help=say("作るだけで、サーバーは動かさない", "only build, do not start the server"))
     sub.add_parser("build", help=say("公開する形を作る", "build the site for publishing"))
+    c = sub.add_parser("changes", help=say("公開中のものとの違いを見る", "show what differs from the live version"))
+    c.add_argument("--from", dest="base", default="", help=say("比べる相手（省くと main）", "what to compare with (default: main)"))
     args = ap.parse_args()
     try:
         if args.cmd == "new":
             new(args.slug, args.title)
+        elif args.cmd == "changes":
+            print(changes(ROOT, args.base))
         elif args.cmd == "build":
             print(build(load_config(ROOT), ROOT / "dist"))
         else:

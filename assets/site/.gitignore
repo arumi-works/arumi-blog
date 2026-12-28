@@ -1,5 +1,5 @@
-dist/
-preview/
+/dist/
+/preview/
 .build-*/
 .wrangler/
 node_modules/
