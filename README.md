@@ -75,7 +75,10 @@ Requires Python 3.11 or later.
 ## What has been tested
 
 - v0.1.0, for real (December 2026): publishing from GitHub Actions to Cloudflare, then pages, search data, and redirects on the published site. Using the search box was checked on a pre-release build
-- v0.2.0 (English support) to v0.3.2, locally only: the full test suite, and building a blog in each language. For v0.3.0, also updating blogs made with v0.1.0 and v0.2.2, going back to the earlier version, and rebuilding from a backup
+- v0.2.0 (English support) to v0.3.2, locally: the full test suite, and building a blog in each language. For v0.3.0, also updating blogs made with v0.1.0 and v0.2.2, going back to the earlier version, and rebuilding from a backup
+- v0.3.2, with one AI on a free plan (December 29, 2026): using the free plan of Google Antigravity in the browser (the model was shown as Gemini Helium) on a Chromebook, all four jobs were completed: making a new blog, writing the first post and publishing it on Cloudflare, adding a post, and revising a post. The AI worked for about 12 minutes in total and used 37% of the free weekly allowance
+  - This was one try with one AI. Other free AIs may not do the same, and free allowances and their terms can change
+  - The AI did not do everything. A person set up GitHub and Cloudflare and merged the PRs. Three points that were unclear along the way (no `main` branch, the token's permissions, and where Secrets are) were solved with guidance from another AI (Claude). They have since been added to the guides
 - Importing from WordPress, with a real WordPress 7.2 set up for practice (December 2026): about 130 posts with images, video, tables, and Japanese URLs. Not yet tried on a long-running site with many plugins
 - Locally only (in testing): uploading to shared hosting, and publishing to GitHub Pages
 
