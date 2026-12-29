@@ -16,6 +16,12 @@ AIに頼んで、WordPressを使わないブログを作り、GitHubから公開
 
 [**触ってみる**](https://arumi-blog-motion.arumi-contact.workers.dev/)
 
+こちらは、雑誌のように作り替えた例です（記事も編集部も架空です。このテーマも、スキルには入っていません。写真は Unsplash）。
+
+![雑誌のようなテーマの例。大きな題字に写真を重ねたトップページと、スマホの記事ページ](docs/yohaku-sample.jpg)
+
+[**見てみる**](https://arumi-blog-yohaku.arumi-contact.workers.dev/)
+
 Claude Code なら、1行で入ります。
 
 ```

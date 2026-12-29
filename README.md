@@ -16,6 +16,12 @@ You can rework the whole look in `theme/`. Here is an example: a theme full of m
 
 [**Try it**](https://arumi-blog-motion.arumi-contact.workers.dev/)
 
+And here is one that looks like a magazine (in Japanese; the posts and the editors are fictional, and this theme is not included in the skill either; photos from Unsplash).
+
+![An example of a magazine-style theme: a home page with photos under a huge title, and a post on a phone](docs/yohaku-sample.jpg)
+
+[**Take a look**](https://arumi-blog-yohaku.arumi-contact.workers.dev/)
+
 Install it for Claude Code with one command:
 
 ```
