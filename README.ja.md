@@ -80,6 +80,10 @@ python -m pip install -r assets/site/requirements.txt
 python -m unittest discover tests
 ```
 
+## 作った会社
+
+作っているのは[合同会社アルミ](https://arumi.works/)です（福岡県北九州市）。
+
 ## ライセンス
 
 [MIT](LICENSE)。作ったブログの記事や写真は、書いた人のものです。ブログに入る `blogkit/` と `theme/` などの仕組みはMITなので、`blogkit/LICENSE` を残してください。
