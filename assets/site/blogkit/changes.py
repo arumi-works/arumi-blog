@@ -37,7 +37,11 @@ def base_of(root: Path, asked: str) -> str:
 
 
 def files_in(site: Path) -> dict[str, bytes]:
-    return {f.relative_to(site).as_posix(): f.read_bytes() for f in site.rglob("*") if f.is_file()}
+    """CSS と JS の名前に付けた印は、外して比べる（デザインを直しただけで、全部のページが変わったと出さない）。"""
+    mark = r"\.[0-9a-f]{12}(?=\.(?:css|js)%s)"
+    files = {f.relative_to(site).as_posix(): f.read_bytes() for f in site.rglob("*") if f.is_file()}
+    files = {n: data for n, data in files.items() if (plain := re.sub(mark % "$", "", n)) == n or plain not in files}
+    return {n: re.sub((mark % "[\"']").encode(), b"", data) if n.endswith(".html") else data for n, data in files.items()}
 
 
 def changes(root: Path, asked: str = "") -> str:

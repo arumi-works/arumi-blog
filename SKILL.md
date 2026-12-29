@@ -4,7 +4,7 @@ description: Build, migrate from WordPress, and run a standalone static blog pub
 license: MIT
 compatibility: Python 3.11 or later. Sending to Cloudflare also needs Node.js 22.19 or later
 metadata:
-  version: "0.3.1"
+  version: "0.3.2"
 ---
 
 # Build and run a static blog

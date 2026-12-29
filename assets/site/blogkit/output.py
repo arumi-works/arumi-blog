@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import re
 import shutil
@@ -267,6 +268,26 @@ def shared_files(cfg: Config, made: dict[str, str]) -> tuple[dict[str, Path], li
     return files, problems
 
 
+def mark_design(cfg: Config, shared: dict[str, Path], made: dict[str, str]) -> dict[str, Path]:
+    """CSS と JS を、中身の印を付けた名前（style.<印>.css）でも置き、ページからはそちらを読ませる。
+
+    1つずつ送る公開先では、送り終わるまで新しいファイルと古いページが混ざる。名前が同じだと、古いページが新しいデザインで表示されて崩れる。
+    印の付いた古いファイルは、ページが全部入れ替わったあとに消える。元の名前も、ほかから読んでいるときのために残す。
+    """
+    marked, links = {}, {}
+    for name, f in shared.items():
+        if name.endswith((".css", ".js")):
+            stem, kind = name.rsplit(".", 1)
+            new = f"{stem}.{hashlib.sha256(f.read_bytes()).hexdigest()[:12]}.{kind}"
+            marked[new] = f
+            links[cfg.href("/" + name)] = cfg.href("/" + new)
+    swap = lambda m: m[1] + links.get(m[2], m[2])
+    for page, text in made.items():
+        if page.endswith(".html"):
+            made[page] = re.sub(r"""(<(?:link|script)\b[^>]*?\s(?:href|src)=["'])([^"']+)""", swap, text)
+    return marked
+
+
 def check_links(out: Path, cfg: Config, files: dict[str, str]) -> list[str]:
     """サイト内のリンクと画像が、全部開けるかを見る。"""
     moved = {unquote(k).rstrip("/") for k in ("/feed/", *cfg.redirects)}
@@ -317,6 +338,7 @@ def build(cfg: Config, dest: Path, preview: bool = False, now: dt.datetime | Non
     problems += site.host_files()
     shared, more = shared_files(cfg, site.files)
     problems += more
+    shared |= mark_design(cfg, shared, site.files)
     about = [cfg.name, cfg.tagline, cfg.disclosure, cfg.author["name"], cfg.author["bio"], *(c[k] for c in cfg.categories.values() for k in ("name", "description"))]
     problems += [say(f"blog.yaml：{x}", f"blog.yaml: {x}") for x in unfinished("\n".join(about), cfg)]
     if cfg.image and not re.match(r"https://", cfg.image) and not static_file(cfg, cfg.image):
