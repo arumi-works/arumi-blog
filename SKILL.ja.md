@@ -28,7 +28,7 @@
    python <このスキル>/scripts/new_site.py <置く場所> --name "名前" --tagline "一言" --author "書く人" --url https://… --host cloudflare
    ```
 
-   `--host` は `cloudflare`・`ftp`・`github-pages`・`none`、`--language` は `ja`・`en`。見本の記事・設定・メッセージも、その言語になる。空でないフォルダには書かない。Cloudflare のときは、公開したときの名前（Worker）が表示される。
+   `--host` は `cloudflare`・`ftp`・`github-pages`・`none`、`--language` は `ja`・`en`。見本の記事・設定・メッセージも、その言語になる。空でないフォルダには書かない。Cloudflare のときは、公開したときの名前（Worker）が表示される。空の GitHub リポジトリに送るときは、最初に `main` を送る（`references/ja/hosting.md` の共通の準備の1）。
 3. `blog.yaml` のカテゴリーを、そのブログの内容に合わせる。3〜5個から始める。見本の記事が使っているカテゴリーを消すときは、見本の記事も消す。
 4. `pages/about.md` と `pages/privacy.md` の【要記入】を埋める。利用者しか知らないことは聞く。推測で埋めない。
 5. 見た目を内容に合わせる。まず `blog.yaml` の色、足りなければ `theme/`。
