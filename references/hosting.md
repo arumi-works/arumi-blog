@@ -4,10 +4,14 @@ With every host, whatever reaches `main` on GitHub is published. `.github/workfl
 
 Steps for every host:
 
-1. Create a GitHub repository and push the blog. Start with a private one, because drafts and the history of deleted text are visible too.
-2. **The user** adds the Secrets for the host under Settings → Secrets and variables → Actions.
+1. Create a GitHub repository and push the blog. Start with a private one, because drafts and the history of deleted text are visible too. **The first branch pushed to an empty repository must be `main`** (`git branch -M main`, then `git push -u origin main`). Nothing on `main` is published until `BLOG_DEPLOY` exists. After that, work on another branch and open PRs.
+   - If another branch is pushed first, it becomes the default branch, and no PR can be opened because there is no `main`. In that case, ask the user to rename it to `main` with the pencil button under Settings → General → Default branch on GitHub. Locally, run `git fetch origin` and continue on a new branch made from `origin/main`.
+2. **The user** adds the Secrets for the host. Keys are never pasted into the chat or a file.
+   - Where: open the blog's repository on GitHub, then Settings at the top → Secrets and variables on the left → Actions. The direct address is `https://github.com/<owner>/<repository>/settings/secrets/actions`. Give the user the URL with the names filled in.
+   - How: on the Secrets tab, press "New repository secret", enter the name exactly as listed for the host below in Name and the value in Secret, then "Add secret". Add them one at a time. A saved value cannot be viewed again.
+   - The Variables tab next to it is for settings that may be visible. Do not put keys there.
 3. **Check the destination**: show the user the public URL and, for Cloudflare, the result of "Check the name" below, or, for FTPS, the output of `--dry-run`. Get their agreement to publish.
-4. After they agree, create `BLOG_DEPLOY` with the value `on` under Variables on the same screen. Until it exists, the workflow only checks that the site builds and publishes nothing. **Once it is `on`, the next change to `main` or the next scheduled run publishes the blog even if nobody starts it**, so always do this last.
+4. After they agree, press "New repository variable" on the Variables tab next to it (`https://github.com/<owner>/<repository>/settings/variables/actions`) and create `BLOG_DEPLOY` with the value `on`. Until it exists, the workflow only checks that the site builds and publishes nothing. **Once it is `on`, the next change to `main` or the next scheduled run publishes the blog even if nobody starts it**, so always do this last.
 5. Run "ブログを公開する / Publish the blog" by hand under Actions.
 6. Once it is live, open the home page, a post, search, a URL that does not exist (404), `/feed.xml`, and `/sitemap.xml` to check them.
 
@@ -18,13 +22,18 @@ The workflow also runs every 6 hours, for scheduled posts. In a public repositor
 The blog is served as Workers Static Assets, not Cloudflare Pages. No code runs. The settings are in `wrangler.jsonc`.
 
 - **Check the name**: if the account already has a Worker with the same `name` as in `wrangler.jsonc`, **it will be overwritten**. Before the first publish, have the user confirm that the name is not in the list at [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages). If it is, change `name` (or use `--worker-name` when creating the blog).
-- Secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Under [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens), choose Create Token, pick "Edit Cloudflare Workers" from the Custom list, and limit it to the account and domain you use. This token can also change other Workers in the account, so set an expiry date and delete it when it is no longer needed. The Account ID is under Account Details in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
+- Secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. For the token, choose Create Token under [Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) and pick "Edit Cloudflare Workers" from the Custom list.
+   - The permissions screen is already filled in with Workers Scripts, Workers KV Storage, Workers Routes, Account Settings, and others. **Leave the permissions as they are and add nothing.** The blog does not use all of them, but this is Cloudflare's standard set, and it is enough to publish.
+   - Limit the token to the account you use. If you use your own domain, limit Workers Routes (its zones) to that domain. With `workers.dev`, it is not used.
+   - This token can also change other Workers in the account. Set an expiry date, and delete it when it is no longer needed. Publishing stops when it expires, so make a new one before then and replace the Secret.
+   - The value is shown only once. Put it straight into GitHub Secrets.
+- The Account ID is under Account Details in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
 - With your own domain: add the domain to Cloudflare, then enable `routes` in `wrangler.jsonc`. If the old site is running on that domain, publishing with this line switches it over.
 - Without your own domain: `https://<name>.<account subdomain>.workers.dev`, where `<name>` is `name` in `wrangler.jsonc`. Write the same address in `url` in `blog.yaml`.
 - To see locally what the live site will do: run `python blog.py build`, then `npx wrangler@4.177.0 dev`.
 - Limits: on the free plan, 20,000 files per version, 25 MiB per file, and 2,000 redirects. `_redirects` uses two lines per redirect, with and without the final `/`, so about 1,000 redirects fit.
 
-Sources: [static assets](https://developers.cloudflare.com/workers/static-assets/), [GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [limits](https://developers.cloudflare.com/workers/platform/limits/)
+Sources: [static assets](https://developers.cloudflare.com/workers/static-assets/), [GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [token permissions](https://developers.cloudflare.com/fundamentals/api/reference/template/), [limits](https://developers.cloudflare.com/workers/platform/limits/)
 
 ## Shared hosting (FTPS, experimental)
 

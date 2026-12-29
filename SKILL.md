@@ -37,7 +37,7 @@ If `blog.yaml` and `blogkit/` already exist, work in that repository instead of 
    python <this skill>/scripts/new_site.py <folder> --name "Name" --tagline "One line" --author "Author" --url https://… --host cloudflare --language en --timezone America/New_York
    ```
 
-   `--host` is `cloudflare`, `ftp`, `github-pages`, or `none`. `--language` is `ja` or `en`, and the default is `ja`; the sample posts, settings, and messages come in that language. The default `--timezone` is `Asia/Tokyo`, so always set the user's own. The script does not write into a folder that is not empty. For Cloudflare, it prints the name (Worker) the blog will be published under.
+   `--host` is `cloudflare`, `ftp`, `github-pages`, or `none`. `--language` is `ja` or `en`, and the default is `ja`; the sample posts, settings, and messages come in that language. The default `--timezone` is `Asia/Tokyo`, so always set the user's own. The script does not write into a folder that is not empty. For Cloudflare, it prints the name (Worker) the blog will be published under. When pushing to an empty GitHub repository, push `main` first (step 1 for every host in `references/hosting.md`).
 3. Change the categories in `blog.yaml` to suit the blog. Start with 3 to 5. If you remove a category that a sample post uses, remove that post too.
 4. Fill in the `[FILL IN: …]` parts of `pages/about.md` and `pages/privacy.md`. Ask for anything only the user knows. Do not guess.
 5. Make the look suit the subject. Start with the colors in `blog.yaml`, and go to `theme/` if that is not enough.

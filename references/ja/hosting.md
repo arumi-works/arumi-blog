@@ -4,10 +4,14 @@
 
 共通の準備：
 
-1. GitHub にリポジトリを作って送る。初めは非公開がよい。下書きと、消した文の履歴も見えるため。
-2. 公開先ごとの Secrets を、Settings → Secrets and variables → Actions に**利用者が**入れる。
+1. GitHub にリポジトリを作って送る。初めは非公開がよい。下書きと、消した文の履歴も見えるため。**空のリポジトリに最初に送るブランチは `main` にする**（`git branch -M main` のあと `git push -u origin main`）。`BLOG_DEPLOY` がない間は、`main` に入れても公開されない。次からは別のブランチで直し、PRを出す。
+   - `main` でないブランチを先に送ると、それが既定のブランチになり、`main` がないのでPRを作れない。そのときは利用者に、GitHub の Settings → General → Default branch の鉛筆のボタンで、名前を `main` に変えてもらう。手元では `git fetch origin` のあと、`origin/main` から新しいブランチを作って続ける。
+2. 公開先ごとの Secrets を**利用者が**入れる。鍵は、チャットやファイルに貼らない。
+   - 場所：GitHub でブログのリポジトリを開き、上の Settings → 左の Secrets and variables → Actions。直に開くなら `https://github.com/<持ち主>/<リポジトリ>/settings/secrets/actions`。利用者には、名前を入れたURLを渡す。
+   - 入れ方：Secrets タブの「New repository secret」を押し、Name に下の公開先ごとの名前をそのまま、Secret に値を入れて「Add secret」。1つずつ入れる。入れた値は、あとから見られない。
+   - 隣の Variables タブは、見えてもよい設定を入れる所。鍵はこちらに入れない。
 3. **送り先を確かめる**：公開先のURLと、Cloudflare なら下の「名前を確かめる」、FTPS なら `--dry-run` の結果を利用者に見せ、公開してよいか了承を取る。
-4. 了承のあとで、同じ画面の Variables に `BLOG_DEPLOY` を `on` で作る。これがない間は、作れるかを確かめるだけで、何も公開しない。**`on` にすると、手で動かさなくても、次に `main` が変わったときか定時に公開される**ので、必ず最後にする。
+4. 了承のあとで、隣の Variables タブ（`https://github.com/<持ち主>/<リポジトリ>/settings/variables/actions`）の「New repository variable」で、`BLOG_DEPLOY` を `on` で作る。これがない間は、作れるかを確かめるだけで、何も公開しない。**`on` にすると、手で動かさなくても、次に `main` が変わったときか定時に公開される**ので、必ず最後にする。
 5. Actions の「ブログを公開する / Publish the blog」を手で動かす。
 6. 公開されたら、トップ・記事・検索・ないURL（404）・`/feed.xml`・`/sitemap.xml` を開いて確かめる。
 
@@ -18,13 +22,18 @@
 Workers の静的アセット（Workers Static Assets）として配る。Cloudflare Pages ではない。プログラムは動かさない。設定は `wrangler.jsonc`。
 
 - **名前を確かめる**：`wrangler.jsonc` の `name` と同じ名前の Worker がアカウントにあると、**上書きされる**。初めて公開する前に、[Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の一覧にその名前がないことを利用者に見てもらう。あれば `name` を変える（作るときなら `--worker-name`）。
-- Secrets：`CLOUDFLARE_ACCOUNT_ID` と `CLOUDFLARE_API_TOKEN`。[Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) の Create Token で、Custom の一覧から「Edit Cloudflare Workers」を選び、使うアカウントとドメインだけに絞る。このトークンは同じアカウントのほかの Worker も変更できるので、期限を付け、使わなくなったら消す。Account ID は [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の Account Details にある。
+- Secrets：`CLOUDFLARE_ACCOUNT_ID` と `CLOUDFLARE_API_TOKEN`。トークンは、[Account API tokens](https://dash.cloudflare.com/?to=/:account/api-tokens) の Create Token で、Custom の一覧から「Edit Cloudflare Workers」を選んで作る。
+   - 権限の画面には、Workers Scripts、Workers KV Storage、Workers Routes、Account Settings などが初めから入る。**権限は、足さずにそのままでよい。** ブログが使わないものも入っているが、Cloudflare の決まった組み合わせなので、そのままで公開できる。
+   - 範囲は、使うアカウントだけにする。Workers Routes の範囲（ゾーン）は、独自ドメインを使うなら、そのドメインだけに絞る。`workers.dev` で出すなら使われない。
+   - このトークンは同じアカウントのほかの Worker も変更できる。期限を付け、使わなくなったら消す。期限が切れると公開が止まるので、その前に作り直して Secrets を入れ替える。
+   - 作ったあとの値は、1回しか表示されない。そのまま GitHub の Secrets に入れる。
+- Account ID は [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の Account Details にある。
 - 独自ドメイン：ドメインを Cloudflare に入れたうえで、`wrangler.jsonc` の `routes` を有効にする。前のサイトが動いているドメインでは、この行を入れて送ると切り替わる。
 - 独自ドメインなし：`https://<name>.<アカウントのサブドメイン>.workers.dev`。`<name>` は `wrangler.jsonc` の `name`。`blog.yaml` の `url` にも同じものを書く。
 - 手元で本番と同じ動きを見る：`python blog.py build` のあと `npx wrangler@4.177.0 dev`。
 - 上限：無料では1回に20,000ファイル、1ファイル25MiB、転送2,000件。`_redirects` は末尾の `/` の有無で2件ずつ使うので、転送は1,000件ほどまで。
 
-出典：[静的アセット](https://developers.cloudflare.com/workers/static-assets/)、[GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[上限](https://developers.cloudflare.com/workers/platform/limits/)
+出典：[静的アセット](https://developers.cloudflare.com/workers/static-assets/)、[GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[トークンの権限](https://developers.cloudflare.com/fundamentals/api/reference/template/)、[上限](https://developers.cloudflare.com/workers/platform/limits/)
 
 ## レンタルサーバー（FTPS、実験的）
 
