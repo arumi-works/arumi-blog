@@ -82,6 +82,10 @@ python -m pip install -r assets/site/requirements.txt
 python -m unittest discover tests
 ```
 
+## Who makes this
+
+arumi-blog is made by [arumi LLC (合同会社アルミ)](https://arumi.works/), a small company in Kitakyushu, Japan.
+
 ## License
 
 [MIT](LICENSE), © 2026 arumi LLC (合同会社アルミ). The posts and photos on your blog are yours. The parts that ship with it, such as `blogkit/` and `theme/`, are MIT-licensed, so keep `blogkit/LICENSE` in place.
