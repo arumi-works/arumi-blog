@@ -837,6 +837,66 @@ class FakeWordPress(http.server.BaseHTTPRequestHandler):
         self.wfile.write(out)
 
 
+class DesignChangeTest(SiteCase):
+    """デザインを変えて送る間、どの時点で止めても、サーバーにある全部のページが、自分のデザインを読めている。"""
+    url = "https://blog.example.net/sub"
+
+    def pages(self, files):
+        """ページごとに、読んでいる CSS と JS の中身。"""
+        found = {}
+        for name, data in files.items():
+            if name.endswith(".html"):
+                refs = re.findall(r"""<(?:link rel="stylesheet" href|script src)="/sub/([^"]+)""", data.decode())
+                found[name] = (data, [files.get(r) for r in refs])
+        return found
+
+    def test_old_pages_keep_their_design_while_sending(self):
+        (self.root / "static/fonts").mkdir()
+        extra = self.root / "static/fonts/head.css"
+        extra.write_text("/* 1 */")
+        head = self.root / "theme/head-extra.html"
+        head.write_text(head.read_text(encoding="utf-8") + '<link rel="stylesheet" href="{{ \'/fonts/head.css\' | url }}">', encoding="utf-8")
+        server, seen, case = FakeFTP({}), [], self
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.build()
+            ftp.deploy(server, self.root / "dist")
+            before = self.pages(server.files)
+            self.assertEqual(len(before["index.html"][1]), 3)
+            self.assertNotIn(None, before["index.html"][1])
+            for f in (extra, self.root / "theme/style.css", self.root / "theme/site.js"):
+                f.write_text(f.read_text(encoding="utf-8") + "/* 2 */", encoding="utf-8")
+            base = self.root / "theme/base.html"
+            base.write_text(base.read_text(encoding="utf-8").replace("<body", "<body data-new", 1), encoding="utf-8")
+            self.build()
+            after = self.pages(contents(self.root / "dist"))
+            self.assertNotEqual(before["index.html"], after["index.html"])
+
+            class Watched(FakeFTP):
+                def check(self):
+                    for name, got in case.pages(self.files).items():
+                        case.assertIn(got, (before.get(name), after.get(name)), name)
+                    seen.append(1)
+
+                def rename(self, a, b):
+                    super().rename(a, b)
+                    self.check()
+
+                def delete(self, name):
+                    super().delete(name)
+                    self.check()
+            live = Watched(server.files)
+            ftp.deploy(live, self.root / "dist")
+        self.assertGreater(len(seen), 10)
+        self.assertEqual(self.pages(live.files), after)
+        self.assertEqual(sum(bool(re.fullmatch(r"style\.\w+\.css", n)) for n in live.files), 1)      # 古いものは残らない
+
+    def test_design_change_is_not_shown_as_every_page(self):
+        commit(self.root)
+        f = self.root / "theme/style.css"
+        f.write_text(f.read_text(encoding="utf-8") + "/* 2 */", encoding="utf-8")
+        self.assertIn("増えるURL: 0\n中身が変わるURL: 1\n  /sub/style.css\n消えるURL: 0", changes(self.root))
+
+
 class ImportTest(SiteCase):
     def test_import_then_build(self):
         inner, server = (http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeWordPress) for _ in range(2))

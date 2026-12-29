@@ -20,6 +20,8 @@ The program's own messages are in Japanese when `language` is `ja`, and in Engli
 
 Templates use Jinja2. Always write links within the site as `{{ "/about/" | url }}`, and use `| absolute` for full URLs given to social media and the like. Links written directly break when the blog is published in a subfolder. `all_posts` holds every published post, newest first, for things like a calendar or a list of a series.
 
+Load `style.css` and `site.js` from `theme/`, and any CSS or JS in `static/`, with `<link>` or `<script src>`. When the site is built, their names get a mark made from the contents (`style.<mark>.css`). Shared hosting receives files one at a time, and this keeps new styles from being applied to old pages during the upload. Files loaded with `@import` in CSS, or from inside JS, do not get a mark.
+
 Files in `static/` are **all public**, even if no post uses them. A font or image placed there appears at the top of the site under the same name (`static/font.woff2` → `/font.woff2`). Check that a font's license allows you to distribute it. Replace `static/icon.svg` with the blog's own icon.
 
 After changing the look, check a long title, a post without an image, and a post with a table, at desktop and phone widths. Keep enough contrast between text and background, and make sure everything works with the keyboard alone.
