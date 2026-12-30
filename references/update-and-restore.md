@@ -19,7 +19,7 @@ This builds both `main` and your local copy, compares them, and lists new URLs, 
 4. After `python -m pip install -r requirements.txt`, run `python blog.py changes`. No posts were touched, so no URL should disappear. If any content changes, check it with `python blog.py preview`.
 5. Open a PR with this update alone, and merge it once the user agrees. Do not mix in changes to posts, so that the update can be undone by itself later.
 
-`theme/`, `.github/workflows/deploy.yml`, `.gitignore`, and `AGENTS.md` are not replaced. If you need something from the new version, compare them with `assets/` in the skill and copy only those parts.
+The copies of the guides in `blogkit/guide/` are updated too. `theme/`, `.github/workflows/deploy.yml`, `.gitignore`, and `AGENTS.md` are not replaced. If `AGENTS.md` does not mention the guides, the script says so; copy the missing lines. If you need something from the new version, compare them with `assets/` in the skill and copy only those parts.
 
 ## Go back after publishing
 
