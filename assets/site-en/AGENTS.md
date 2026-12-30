@@ -20,6 +20,7 @@ Rules:
 - Everything in `static/` is public, even if nothing uses it. Keep images for drafts in the post's folder
 - Never write passwords or API keys in files or posts. They go into GitHub Secrets
 - Do not write experiences the owner has not had, or numbers and sources you have not checked. Leave what you do not know as `[CONFIRM: …]` (publishing stops while it is there)
+- When you revise a published post, set `updated` at the top of the post to the time of the revision
 - Do not change the URL of a published post. If you must, put the old URL under `redirects` in `blog.yaml`
 
 ## Decisions for this blog

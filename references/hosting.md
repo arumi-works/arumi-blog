@@ -15,7 +15,7 @@ Steps for every host:
 5. Run "ブログを公開する / Publish the blog" by hand under Actions.
 6. Once it is live, open the home page, a post, search, a URL that does not exist (404), `/feed.xml`, and `/sitemap.xml` to check them.
 
-The workflow also runs every 6 hours, for scheduled posts. In a public repository with no activity for 60 days, GitHub stops scheduled runs.
+While `BLOG_DEPLOY` is `on`, the workflow also runs every 6 hours, for scheduled posts. In a private repository, these runs also use the free allowance of GitHub Actions. If you do not schedule posts, you can remove `schedule` from `deploy.yml`. In a public repository with no activity for 60 days, GitHub stops scheduled runs.
 
 ## Cloudflare (recommended)
 
