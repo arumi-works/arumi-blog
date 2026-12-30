@@ -1,7 +1,7 @@
 # PR では、作れるかだけ確かめる。main に入ったときと定時に公開する。
 # A pull request only checks that the site builds. Merging to main, and the schedule, publish it.
-# リポジトリの変数 BLOG_DEPLOY が on のときだけ公開する。止めたいときは off にする
-# Nothing is published unless the repository variable BLOG_DEPLOY is on. Set it to off to stop.
+# ここから公開するのは、リポジトリの変数 BLOG_DEPLOY が on のときだけ。止めたいときは off にする
+# This workflow publishes only when the repository variable BLOG_DEPLOY is on. Set it to off to stop.
 # Cloudflare の画面からつないだときは on にしない（公開は Cloudflare がする）。予約投稿を使うなら hook にする
 # If the repository is connected on the Cloudflare dashboard, do not use on (Cloudflare publishes). Use hook for scheduled posts.
 name: ブログを公開する / Publish the blog

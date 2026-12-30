@@ -541,8 +541,31 @@ class BuildTest(SiteCase):
         text = (self.root / "wrangler.jsonc").read_text(encoding="utf-8")
         settings = json.loads(re.sub(r"(?m)^\s*//.*$", "", text))
         self.assertEqual(settings["build"]["command"], "python blog.py build")
+        self.assertIs(settings["preview_urls"], False)      # マージ前のものに、住所を付けない
         for guide in ("references/hosting.md", "references/ja/hosting.md"):
             self.assertIn(f'"command": "{settings["build"]["command"]}"', (SKILL / guide).read_text(encoding="utf-8"))
+
+    def test_who_publishes_to_cloudflare(self):
+        """GitHub Actions が送るのは on のときだけ。hook では作り直しを頼むだけで、PR では何もしない。"""
+        job = yaml.safe_load((SKILL / "assets/hosting/cloudflare/deploy.yml").read_text(encoding="utf-8"))["jobs"]["blog"]
+        send, ask = (next(s for s in job["steps"] if word in s.get("run", "")) for word in ("wrangler", "curl"))
+
+        def runs(step, event, mode, ref="refs/heads/main"):
+            for part in (job, step):
+                rule = part["if"].replace("&&", " and ").replace("||", " or ")
+                for name, value in (("github.event_name", event), ("github.ref", ref), ("vars.BLOG_DEPLOY", mode)):
+                    rule = rule.replace(name, repr(value))
+                if not eval(rule, {"__builtins__": {}}):
+                    return False
+            return True
+
+        for event in ("pull_request", "push", "schedule", "workflow_dispatch"):
+            for mode in ("", "off", "on", "hook"):
+                with self.subTest(event=event, mode=mode):
+                    self.assertEqual(runs(send, event, mode), mode == "on" and event != "pull_request")
+                    self.assertEqual(runs(ask, event, mode), mode == "hook" and event in ("schedule", "workflow_dispatch"))
+                    self.assertFalse(runs(send, event, mode, "refs/heads/other") or runs(ask, event, mode, "refs/heads/other"))
+        self.assertNotIn("secrets.", ask["run"])            # 住所は環境変数で渡し、命令の文に書かない
 
     def test_existing_folder_is_not_touched(self):
         self.assertNotEqual(run("new_site.py", self.root, "--name", "x").returncode, 0)
