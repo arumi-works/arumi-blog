@@ -6,7 +6,7 @@ AIに頼んで、WordPressを使わないブログを作り、GitHubから公開
 
 [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare) に掲載されています。
 
-**試してくれる人を2〜3人探しています。** [使い方](#使い方)を見てブログを1つ作り、つまずいた所を[「試した感想を送る」のフォーム](https://github.com/kshooto-cmyk/arumi-blog/issues/new/choose)で教えてください。途中でやめた場合も、エンジニアでない人も歓迎です。書いた内容は公開されるので、トークンやパスワード、メールアドレスは書かないでください。
+**試してくれる人を2〜3人探しています。** [使い方](#使い方)を見てブログを1つ作り、つまずいた所を[「試した感想を送る」のフォーム](https://github.com/arumi-works/arumi-blog/issues/new/choose)で教えてください。途中でやめた場合も、エンジニアでない人も歓迎です。書いた内容は公開されるので、トークンやパスワード、メールアドレスは書かないでください。
 
 [**見本のブログを見る**](https://arumi-blog-demo.arumi-contact.workers.dev/)
 
@@ -27,7 +27,7 @@ AIに頼んで、WordPressを使わないブログを作り、GitHubから公開
 Claude Code なら、1行で入ります。
 
 ```
-git clone https://github.com/kshooto-cmyk/arumi-blog ~/.claude/skills/arumi-blog
+git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 ```
 
 **ブログは、使う人のものです。** できあがるのは、記事と設定と小さなプログラムだけの、独立したフォルダです。このスキルを消しても動き続けます。Claudeで作り、Codexで記事を書き、別のAIで見た目を直す、という使い方もできます。

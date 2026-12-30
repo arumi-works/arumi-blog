@@ -6,7 +6,7 @@ An Agent Skill for building, publishing, and maintaining standalone static blogs
 
 Listed in [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare).
 
-**Looking for 2–3 people to try it.** Build one blog by following [Getting started](#getting-started), then [open a blank issue](https://github.com/kshooto-cmyk/arumi-blog/issues/new/choose) and tell us where you got stuck. Unfinished attempts and non-engineers are welcome. Issues are public, so leave out tokens, passwords, and email addresses.
+**Looking for 2–3 people to try it.** Build one blog by following [Getting started](#getting-started), then [open a blank issue](https://github.com/arumi-works/arumi-blog/issues/new/choose) and tell us where you got stuck. Unfinished attempts and non-engineers are welcome. Issues are public, so leave out tokens, passwords, and email addresses.
 
 [**See a live demo**](https://arumi-blog-demo.arumi-contact.workers.dev/) (in Japanese)
 
@@ -27,7 +27,7 @@ And here is one that looks like a magazine (in Japanese; the posts and the edito
 Install it for Claude Code with one command:
 
 ```
-git clone https://github.com/kshooto-cmyk/arumi-blog ~/.claude/skills/arumi-blog
+git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 ```
 
 **The blog belongs to you.** What you get is a standalone folder: your posts, your settings, and a small Python program. It keeps working even if you delete this skill. You can switch AI agents at any time: build it with Claude, write posts with Codex, and restyle it with something else.
