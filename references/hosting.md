@@ -46,12 +46,19 @@ This assumes Apache, or a server that reads `.htaccess`. Only the changed parts 
 - It also stops if more than half of the files sent before would be deleted. If that is right, run it locally with `--allow-mass-delete`.
 - If the server refuses a deletion, or the deletion cannot be confirmed, the run ends as a failure and names the file. The file may still be public. The next run tries to delete it again.
 
-## GitHub Pages (in testing)
+## GitHub Pages
 
 - **On GitHub Free, it only works with a public repository.** Drafts, original photos (with their location data), and past changes are then visible to everyone. To keep them private, choose Cloudflare or another host.
-- Set Source to "GitHub Actions" under Settings → Pages. No Secrets are needed.
+- Before setting `BLOG_DEPLOY` to `on`, set Source to "GitHub Actions" under Settings → Pages (`https://github.com/<owner>/<repository>/settings/pages`). No Secrets are needed.
 - To publish at `https://name.github.io/repository/`, include the repository name in `url` in `blog.yaml`. Links adjust by themselves.
 - There is no way to set redirects, so pages that forward the visitor are used instead. URLs of PDFs and images cannot be redirected.
+- `/feed/` still contains the RSS feed, but it is served as HTML. Some feed readers may not accept that, so give readers `/feed.xml`.
+- With the repository name in the URL, `robots.txt` and `static/.well-known/` are not at the top of the domain, so search engines and other services do not look for them. Submit the `/sitemap.xml` URL directly in Search Console. If you need a check that uses `.well-known`, use your own domain.
+- Your own domain: enter and save it as the Custom domain under Settings → Pages first, and set up DNS **after that** (in the other order, someone else could take over the domain). No `CNAME` file is needed. Change `url` in `blog.yaml` too. Publishing on your own domain has not been tried yet.
+- There is no button for going back to an earlier version. Revert the PR and publish again (`references/update-and-restore.md`).
+- Limits: 1 GB for the whole published site, and about 100 GB of traffic a month. It is not for sites that are themselves a business, such as online stores.
+
+Sources: [custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site), [limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
 
 ## Anywhere else
 
