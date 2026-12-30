@@ -1,0 +1,73 @@
+name: 試した感想を送る（日本語）
+description: arumi-blog でブログを作ってみた人の感想。途中でやめた場合も歓迎します
+title: "試した感想："
+body:
+  - type: markdown
+    attributes:
+      value: |
+        試していただき、ありがとうございます。最後まで進まなくても、つまずいた所がわかるだけで助かります。
+        ＊のある所だけで送れます。
+
+        **ここに書いたことは、誰でも読めます。** パスワード、APIトークン、メールアドレス、Account ID は書かないでください。画面の写真を貼るときも、写っていないか確かめてください。
+  - type: dropdown
+    id: progress
+    attributes:
+      label: どこまで進みましたか
+      options:
+        - 始める前か、AIに頼む所で止まった
+        - 自分のパソコンやAIの画面で、ブログを見られた
+        - ネットに公開できた
+        - 公開したあと、記事を足すか直すところまでできた
+    validations:
+      required: true
+  - type: textarea
+    id: stuck
+    attributes:
+      label: つまずいた所、わかりにくかった所
+      description: どの画面で、何に困ったか。解決できたなら、その方法も書いてもらえると助かります。なければ「なし」で大丈夫です。
+    validations:
+      required: true
+  - type: input
+    id: ai
+    attributes:
+      label: 使ったAI
+      description: どのAIなら最後まで進めるかを確かめるために聞いています。
+      placeholder: 例：Claude Code、Antigravity
+    validations:
+      required: true
+  - type: dropdown
+    id: plan
+    attributes:
+      label: AIの料金プラン（任意）
+      description: 無料の範囲でもブログを作れるかを確かめるために聞いています。金額は書かなくて大丈夫です。
+      options:
+        - 無料
+        - 有料
+        - 答えない
+  - type: input
+    id: computer
+    attributes:
+      label: 使ったパソコン
+      placeholder: 例：Windows、Mac、Chromebook
+  - type: dropdown
+    id: host
+    attributes:
+      label: 公開先
+      options:
+        - Cloudflare
+        - GitHub Pages
+        - そのほか
+        - 公開していない
+  - type: dropdown
+    id: experience
+    attributes:
+      label: 始める前の、GitHubの経験
+      options:
+        - 使ったことがなかった
+        - 少し使ったことがあった
+        - ふだんから使っている
+  - type: textarea
+    id: impression
+    attributes:
+      label: そのほかの感想
+      description: かかった時間、よかった所、続けて使えそうか、作ったブログのURL（載せてもよい場合だけ）など、何でもどうぞ。
