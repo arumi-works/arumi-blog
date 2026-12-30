@@ -25,7 +25,7 @@ from blogkit import VERSION  # noqa: E402
 from blogkit.say import listing, say, use, use_blog  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
-STARTERS = ("en",)            # assets/site-<言語>/ に、見本と設定の訳があるもの
+STARTERS = {"ja": "", "en": "en", "zh-CN": "en"}              # 選べる言語と、見本と設定に使う assets/site-<言語>/。空は assets/site/ のまま
 HOSTS = ("cloudflare", "ftp", "github-pages", "none")
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "dist", "preview", ".build-*")
 GUIDE = "blogkit/guide"                                       # 手順書の写し。スキルを持たないAIに引き継いでも、ブログの中だけで読めるように
@@ -166,7 +166,7 @@ def main() -> None:
     ap.add_argument("--author", default="")
     ap.add_argument("--url", default="https://example.com", help="公開するURL。決まっていなければ省く（公開の前に blog.yaml に書く） / public address; leave out if undecided")
     ap.add_argument("--host", choices=HOSTS, default="cloudflare")
-    ap.add_argument("--language", choices=("ja", "en"), default="ja", help="ブログとメッセージの言語 / language of the blog and the messages")
+    ap.add_argument("--language", choices=tuple(STARTERS), default="ja", help="ブログとメッセージの言語 / language of the blog and the messages")
     ap.add_argument("--timezone", default="Asia/Tokyo")
     ap.add_argument("--worker-name", default="", help="Cloudflare での名前。省くとURLから決める / name on Cloudflare; taken from the URL if left out")
     ap.add_argument("--no-samples", action="store_true", help="見本の記事を入れない / leave out the sample posts")
@@ -183,8 +183,8 @@ def main() -> None:
         raise SystemExit(say(f"{dest} は空ではありません。何も書いていません", f"{dest} is not empty. Nothing was written"))
 
     shutil.copytree(ASSETS / "site", dest, dirs_exist_ok=True, ignore=SKIP)
-    if args.language in STARTERS:
-        shutil.copytree(ASSETS / f"site-{args.language}", dest, dirs_exist_ok=True, ignore=SKIP)
+    if starter := STARTERS[args.language]:
+        shutil.copytree(ASSETS / f"site-{starter}", dest, dirs_exist_ok=True, ignore=SKIP)
     if args.no_samples:
         shutil.rmtree(dest / "posts")
         (dest / "posts").mkdir()

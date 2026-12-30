@@ -14,9 +14,9 @@ Everything that differs between sites goes here. Each line is explained in the f
 | `parts.html` | Post lists, dates and categories, paging |
 | `head-extra.html` | Tags for analytics or site verification |
 | `site.js` | Search, and closing the table of contents on phones |
-| `strings.ja.yaml`, `strings.en.yaml` | Text on the pages. For another language, copy and translate one, then set `language` in `blog.yaml` |
+| `strings.ja.yaml`, `strings.en.yaml`, `strings.zh-CN.yaml` | Text on the pages. For another language, copy and translate one, then set `language` in `blog.yaml` |
 
-The program's own messages are in Japanese when `language` is `ja`, and in English for every other language.
+The program's own messages are in Japanese when `language` is `ja`, and in English for every other language. With `zh-CN`, change the font in `:root:lang(zh-CN)` in `style.css`. `--upgrade` does not add to `theme/`, so to use Chinese in a blog made before v0.7.0, copy `strings.zh-CN.yaml` and the `:lang(zh-CN)` lines of `style.css` from this skill's `assets/site/theme/`.
 
 Templates use Jinja2. Always write links within the site as `{{ "/about/" | url }}`, and use `| absolute` for full URLs given to social media and the like. Links written directly break when the blog is published in a subfolder. `all_posts` holds every published post, newest first, for things like a calendar or a list of a series.
 
