@@ -1075,13 +1075,14 @@ class TranslationTest(unittest.TestCase):
                     self.assertNotRegex(x.value, JAPANESE, f"{f.name}:{x.lineno}")
 
     def test_guides_match(self):
-        """日本語と英語の手順書で、見出し、手順の数、命令、設定の名前、リンク先がそろっている。"""
-        pairs = [("SKILL.ja.md", "SKILL.md"), ("README.ja.md", "README.md"), *((f"references/ja/{f.name}", f"references/{f.name}") for f in (SKILL / "references").glob("*.md"))]
-        self.assertEqual(len(pairs), 2 + len(list((SKILL / "references/ja").glob("*.md"))))
+        """日本語と英語の手順書と、中国語の README で、見出し、手順の数、命令、設定の名前、リンク先がそろっている。"""
+        pairs = [("SKILL.ja.md", "SKILL.md"), ("README.ja.md", "README.md"), ("README.zh-CN.md", "README.md"), *((f"references/ja/{f.name}", f"references/{f.name}") for f in (SKILL / "references").glob("*.md"))]
+        self.assertEqual(len(pairs), 3 + len(list((SKILL / "references/ja").glob("*.md"))))
         for ja, en in pairs:
-            with self.subTest(en=en):
+            with self.subTest(ja=ja, en=en):
                 a, b = ((SKILL / x).read_text(encoding="utf-8").split("\n# ", 1)[-1] for x in (ja, en))
-                self.assertNotRegex(re.sub(r"日本語の利用者.*|ブログを公開する|合同会社アルミ|\[日本語\]", "", b), JAPANESE)
+                a = re.sub(r"(?m)^> \*\*如果读者在中国大陆.*", "", a)   # 中国語版だけにある、中国本土での公開の注意
+                self.assertNotRegex(re.sub(r"日本語の利用者.*|ブログを公開する|合同会社アルミ|\[日本語\]|\[简体中文\]", "", b), JAPANESE)
                 for name, pattern in (("見出し", r"(?m)^#+(?= )"), ("手順", r"(?m)^\d+\.(?= )"), ("箇条書き", r"(?m)^ *-(?= )"), ("コード", r"(?m)^ *```")):
                     self.assertEqual(re.findall(pattern, a), re.findall(pattern, b), name)
                 for name, pattern in (("命令", r"(?<![\w-])--[a-z][\w-]+"), ("設定", r"\b[A-Z]+_[A-Z_]+\b"), ("リンク", r"\]\((https?://[^)]+)\)"), ("版", r"\b\d+\.\d+(?:\.\d+)?\b")):
