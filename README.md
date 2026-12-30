@@ -73,7 +73,7 @@ python -m pip install -r requirements.txt
 python blog.py preview
 ```
 
-Requires Python 3.11 or later.
+Requires Python 3.11.5 or later.
 
 ## What has been tested
 

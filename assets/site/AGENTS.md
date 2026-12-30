@@ -11,9 +11,9 @@
 
 守ること：
 
-- 記事は `posts/<URL名>/index.md`、固定ページは `pages/`、設定は `blog.yaml`、見た目は `theme/` にある。`dist/` と `preview/` は毎回作り直されるので、手で直さない
+- 記事は `posts/<URL名>/index.md`（WordPressから取り込んだ記事は `index.html`）、固定ページは `pages/`、設定は `blog.yaml`、見た目は `theme/` にある。`dist/` と `preview/` は毎回作り直されるので、手で直さない
 - `blogkit/` と `blog.py` は、サイトごとに書き換えない（仕組みを新しくするときに消える）
-- 初めに `python -m pip install -r requirements.txt` を動かす（Python 3.11 以上）。直したら `python blog.py build` を動かす。止まったら、出た指摘を全部直す。検査をゆるめて通さない
+- 初めに `python -m pip install -r requirements.txt` を動かす（Python 3.11.5 以上）。直したら `python blog.py build` を動かす。止まったら、出た指摘を全部直す。検査をゆるめて通さない
 - `main` に入れると公開される。作業は別のブランチで行い、公開してよいかは運営者に確かめる
 - 公開する前に `python blog.py changes` で、`main` との違いを見る。消えるURLがあれば、運営者に伝える
 - 公開したものを前に戻すときは、`git revert` で打ち消す変更を作ってPRにする。`git reset` や強制の push で記録を消さない

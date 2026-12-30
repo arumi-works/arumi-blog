@@ -71,7 +71,7 @@ python -m pip install -r requirements.txt
 python blog.py preview
 ```
 
-Python 3.11 以上が要ります。
+Python 3.11.5 以上が要ります。
 
 ## どこまで試したか
 

@@ -4,6 +4,8 @@
 
 `python blog.py new my-post --title "題名"` で `posts/my-post/index.md` ができる。フォルダの名前がURL（`/my-post/`）になる。
 
+WordPressから取り込んだ記事は `index.html`、固定ページは `pages/<名前>.html` になっている。先頭の `---` の欄は同じで、その下の本文はHTMLなので、Markdownと `:::` の囲みは使えない。直すときは、HTMLのまま直す。
+
 ```
 ---
 title: "題名"

@@ -1,6 +1,6 @@
 # Publish
 
-With every host, whatever reaches `main` on GitHub is published. `.github/workflows/deploy.yml` holds the setup chosen with `--host`. To change hosts later, copy the files from `assets/hosting/<host>/` in this skill and update `url` in `blog.yaml`.
+With every host, whatever reaches `main` on GitHub is published. `.github/workflows/deploy.yml` holds the setup chosen with `--host`. To change hosts later, copy `deploy.yml` from `assets/hosting/<host>/` in this skill to `.github/workflows/`, and update `url` in `blog.yaml`. For Cloudflare, also copy `wrangler.jsonc` to the top folder of the blog, and replace `__SLUG__` with the name to publish under (lowercase letters, digits, and hyphens) and `__TODAY__` with today's date (like `2026-01-31`). Publishing fails if they are left in.
 
 Steps for every host:
 
