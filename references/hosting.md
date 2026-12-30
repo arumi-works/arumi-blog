@@ -35,17 +35,19 @@ The blog is served as Workers Static Assets, not Cloudflare Pages. No code runs.
 
 ### Connect without making a key (Workers Builds)
 
-When the user picks the GitHub repository on the Cloudflare dashboard, Cloudflare builds and publishes the blog each time `main` changes. Cloudflare makes and keeps its own key, so neither Secrets nor `BLOG_DEPLOY` is needed. Do the following instead of steps 2, 4, and 5 above. **This has been checked locally, but not yet on the real Cloudflare.**
+When the user picks the GitHub repository on the Cloudflare dashboard, Cloudflare builds and publishes the blog each time `main` changes. Cloudflare makes and keeps its own key, so neither Secrets nor `BLOG_DEPLOY` is needed. Do the following instead of steps 2, 4, and 5 above. Checked with a private repository and `workers.dev` (December 2026). **For a first blog, this takes the least work.**
 
 1. Set `url` in `blog.yaml` to the public address, and have a version on `main` that passes `python blog.py build`. The `workers.dev` subdomain is next to "Your subdomain" in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
 2. Check that `wrangler.jsonc` has `"build": { "command": "python blog.py build" }`. Blogs made with 0.5.1 or earlier do not, so add it before `"assets"` (the line must end with `,`).
 3. Check the name, and get the user's agreement to publish. **Connecting publishes `main` right away.**
-4. The user opens "Create application" → "GitHub" in Workers & Pages, gives permission on GitHub, and picks the repository. Under "Only select repositories", allow this blog only.
+4. The user opens "Create application" → "GitHub" in Workers & Pages, gives permission on GitHub, and picks the repository. Under "Only select repositories", allow this blog only. If they have more than one Cloudflare account, first check at the top left which one is open.
 5. Make the name the same as `name` in `wrangler.jsonc`; otherwise it fails. Leave Build command empty and Deploy command as it is (`npx wrangler deploy`), then press "Save and Deploy".
-6. Clear "Enable Preview Builds" under Settings → Build → Branch control. While it is on, branches that are not merged yet are also published at an address that anyone who knows it can open.
+6. Wait until the top row under Deployments is ready (about a minute). If the overview says there is no active URL, turn on only "Production" for `workers.dev` under Domains. Once it is on, it stays on after later publishes. If the address shown differs from `url` in `blog.yaml`, correct `url` and put the change on `main`.
+7. Clear "Enable Preview Builds" under Settings → Build → Branch control. While it is on, Cloudflare also tries to build branches that are not merged yet. If that works, they may be visible to anyone who knows the address. If it fails, the PR gets a red cross.
 
 - Do not set `BLOG_DEPLOY` to `on`. GitHub Actions is used only to check PRs.
-- A post with a future date appears the next time `main` changes after that time. To publish closer to the set time, make a URL for `main` under Settings → Builds → Deploy Hooks on Cloudflare, save it in Secrets as `CLOUDFLARE_DEPLOY_HOOK`, and set `BLOG_DEPLOY` to `hook`. The blog is then rebuilt every 6 hours. Anyone who knows this URL can start a build, so treat it like a key. For blogs made with 0.5.1 or earlier, also replace `deploy.yml` with the new one.
+- A post with a future date appears the next time `main` changes after that time. To publish closer to the set time (this part has not been tried for real yet), make a URL for `main` under Settings → Builds → Deploy Hooks on Cloudflare, save it in Secrets as `CLOUDFLARE_DEPLOY_HOOK`, and set `BLOG_DEPLOY` to `hook`. The blog is then rebuilt every 6 hours. Anyone who knows this URL can start a build, so treat it like a key. For blogs made with 0.5.1 or earlier, also replace `deploy.yml` with the new one.
+- When a check stops the build, the commit on GitHub gets a red cross and the published blog stays as it was. Follow "Details" to see the cause in the Cloudflare log.
 - On the free plan, builds can use 3,000 minutes a month and 20 minutes each.
 
 Sources: [static assets](https://developers.cloudflare.com/workers/static-assets/), [GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [token permissions](https://developers.cloudflare.com/fundamentals/api/reference/template/), [limits](https://developers.cloudflare.com/workers/platform/limits/), [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), [Deploy Hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/), [Workers Builds limits](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
