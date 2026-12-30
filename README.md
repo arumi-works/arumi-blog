@@ -1,6 +1,6 @@
 # arumi-blog
 
-**English** | [日本語](README.ja.md)
+**English** | [日本語](README.ja.md) | [简体中文](README.zh-CN.md)
 
 An Agent Skill for building, publishing, and maintaining standalone static blogs without WordPress. Posts are Markdown files in GitHub, and the published site is plain HTML. It works with any AI agent that reads the Agent Skills format (`SKILL.md`), such as Claude Code or Codex.
 
@@ -54,7 +54,7 @@ There are no comments, memberships, or shopping carts, and no admin screen.
 
 ## Languages
 
-The blog, its sample posts and settings, the program's messages, and the agent's instructions all come in English and Japanese. Choose with `--language` when you create the blog. Comments inside the program are in Japanese.
+The blog, its sample posts and settings, the program's messages, and the agent's instructions all come in English and Japanese. Choose with `--language` when you create the blog. Comments inside the program are in Japanese. This README is also available in Simplified Chinese.
 
 To blog in another language, copy and translate one file, `theme/strings.en.yaml`. The program's messages are then in English.
 

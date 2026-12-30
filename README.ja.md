@@ -1,6 +1,6 @@
 # arumi-blog
 
-[English](README.md) | **日本語**
+[English](README.md) | **日本語** | [简体中文](README.zh-CN.md)
 
 AIに頼んで、WordPressを使わないブログを作り、GitHubから公開・運営するためのスキルです。Claude Code や Codex など、Agent Skills の形（`SKILL.md`）を読めるAIで使えます。
 
@@ -52,7 +52,7 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 
 ## 言語
 
-ブログの画面、見本の記事と設定、プログラムのメッセージ、AI向けの手順書は、日本語と英語の両方があります。ブログを作るときに `--language` で選びます（省くと日本語）。プログラムの中の説明は日本語です。
+ブログの画面、見本の記事と設定、プログラムのメッセージ、AI向けの手順書は、日本語と英語の両方があります。ブログを作るときに `--language` で選びます（省くと日本語）。プログラムの中の説明は日本語です。中国語（簡体字）は、この README だけがあります。
 
 ほかの言語で書くときは、`theme/strings.en.yaml` を写して訳します。プログラムのメッセージは英語で出ます。
 
