@@ -2,7 +2,7 @@
 name: arumi-blog
 description: Build, migrate from WordPress, and run a standalone static blog published from GitHub to Cloudflare, shared hosting (FTPS), or GitHub Pages. Use when asked to make a blog, move away from WordPress, publish a blog on Cloudflare, add or fix posts, or change a blog's look or host, and when working in a repository that has blog.yaml and blogkit/. WordPressなどを使わない静的ブログを作り、GitHubから公開・運営する。「ブログを作って」「WordPressをやめたい・移したい」「Cloudflareでブログを公開したい」「記事を足して・直して」「ブログの見た目や公開先を変えたい」と頼まれたときに使う。
 license: MIT
-compatibility: Python 3.11 or later. Sending to Cloudflare also needs Node.js 22.19 or later
+compatibility: Python 3.11.5 or later. Sending to Cloudflare also needs Node.js 22.19 or later
 metadata:
   version: "0.5.1"
 ---

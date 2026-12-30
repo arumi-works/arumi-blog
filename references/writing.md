@@ -4,6 +4,8 @@
 
 `python blog.py new my-post --title "Title"` creates `posts/my-post/index.md`. The folder name becomes the URL (`/my-post/`).
 
+Posts imported from WordPress are `index.html`, and imported pages are `pages/<name>.html`. The block between the `---` lines is the same, but the text below it is HTML, so Markdown and `:::` boxes do not work there. Edit them as they are.
+
 ```
 ---
 title: "Title"

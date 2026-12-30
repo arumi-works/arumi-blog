@@ -1059,6 +1059,14 @@ class TranslationTest(unittest.TestCase):
 
 
 class SkillFileTest(unittest.TestCase):
+    def test_changing_hosts_explains_every_blank(self):
+        """公開先をあとから変えるときに手で埋める所が、手順書に全部書いてある。"""
+        blanks = {b for f in (SKILL / "assets/hosting").rglob("*") if f.is_file() for b in re.findall(r"__[A-Z]+__", f.read_text(encoding="utf-8"))}
+        self.assertTrue(blanks)
+        for guide in ("references/hosting.md", "references/ja/hosting.md"):
+            text = (SKILL / guide).read_text(encoding="utf-8")
+            self.assertEqual({b for b in blanks if b not in text}, set(), guide)
+
     def test_license_travels_with_the_blog(self):
         self.assertEqual((SKILL / "LICENSE").read_text(), (SKILL / "assets/site/blogkit/LICENSE").read_text())
 

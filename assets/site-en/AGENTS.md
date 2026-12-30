@@ -11,9 +11,9 @@ Before you start, read the guide for what you were asked to do:
 
 Rules:
 
-- Posts are in `posts/<url-name>/index.md`, fixed pages in `pages/`, settings in `blog.yaml`, and the look in `theme/`. `dist/` and `preview/` are rebuilt every time, so do not edit them
+- Posts are in `posts/<url-name>/index.md` (`index.html` for posts imported from WordPress), fixed pages in `pages/`, settings in `blog.yaml`, and the look in `theme/`. `dist/` and `preview/` are rebuilt every time, so do not edit them
 - Do not edit `blogkit/` or `blog.py` for this site (the changes are lost when the program is updated)
-- First run `python -m pip install -r requirements.txt` (Python 3.11 or later). After a change, run `python blog.py build`. If it stops, fix everything it lists. Do not loosen the checks to get through
+- First run `python -m pip install -r requirements.txt` (Python 3.11.5 or later). After a change, run `python blog.py build`. If it stops, fix everything it lists. Do not loosen the checks to get through
 - Whatever reaches `main` is published. Work on another branch, and ask the owner whether to publish
 - Before publishing, run `python blog.py changes` to see what differs from `main`. If a URL disappears, tell the owner
 - To undo something published, make a PR with `git revert`. Do not erase history with `git reset` or a forced push

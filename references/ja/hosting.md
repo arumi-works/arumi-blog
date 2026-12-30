@@ -1,6 +1,6 @@
 # 公開する
 
-どれも、GitHub の `main` に入ると公開される。`.github/workflows/deploy.yml` は、`--host` で選んだものが入っている。別の公開先に変えるときは、スキルの `assets/hosting/<公開先>/` から写し、`blog.yaml` の `url` を直す。
+どれも、GitHub の `main` に入ると公開される。`.github/workflows/deploy.yml` は、`--host` で選んだものが入っている。別の公開先に変えるときは、スキルの `assets/hosting/<公開先>/` の `deploy.yml` を `.github/workflows/` に写し、`blog.yaml` の `url` を直す。Cloudflare なら `wrangler.jsonc` もブログのいちばん上のフォルダに写し、`__SLUG__` を公開するときの名前（英小文字・数字・ハイフン）に、`__TODAY__` を今日の日付（`2026-01-31` の形）に書き換える。残っていると公開に失敗する。
 
 共通の準備：
 
