@@ -44,7 +44,7 @@ git clone https://github.com/kshooto-cmyk/arumi-blog ~/.claude/skills/arumi-blog
 | Destination | Status |
 | --- | --- |
 | Cloudflare Workers (static assets, not Cloudflare Pages) | Standard |
-| GitHub Pages | In testing |
+| GitHub Pages | Tested (public repositories only on GitHub Free) |
 | Shared hosting over encrypted FTP (FTPS) | Experimental |
 
 There are no comments, memberships, or shopping carts, and no admin screen.
@@ -80,9 +80,11 @@ Requires Python 3.11 or later.
   - This was one try with one AI. Other free AIs may not do the same, and free allowances and their terms can change
   - The AI did not do everything. A person set up GitHub and Cloudflare and merged the PRs. Three points that were unclear along the way (no `main` branch, the token's permissions, and where Secrets are) were solved with guidance from another AI (Claude). They have since been added to the guides
 - Importing from WordPress, with a real WordPress 7.2 set up for practice (December 2026): about 130 posts with images, video, tables, and Japanese URLs. Not yet tried on a long-running site with many plugins
-- Locally only (in testing): uploading to shared hosting, and publishing to GitHub Pages
+- The v0.4.0 publishing setup, with a real blog on GitHub Pages (December 30, 2026): pages, images, a Japanese URL, search data, RSS, redirects from old URLs, and the 404 page were checked on the published site. Not yet tried with a custom domain
+- Going back to an earlier version of a published blog with "Rollback" on the Cloudflare dashboard (December 30, 2026)
+- Locally only (experimental): uploading to shared hosting
 
-For anything still in testing, make a backup and try it somewhere safe first.
+For anything experimental, make a backup and try it somewhere safe first.
 
 ## Running the tests
 

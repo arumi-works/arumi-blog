@@ -46,12 +46,19 @@ Apache（または `.htaccess` を読むサーバー）を想定。`dist/` の�
 - 前に送ったファイルの半分より多くが消えるときも止まる。間違いでなければ、手元で `--allow-mass-delete` を付けて動かす。
 - サーバーが削除を断ったか、消えたことを確かめられなかったら、失敗として終わり、そのファイルの名前を出す。まだ公開されているかもしれない。次に動いたときに、もう一度消す。
 
-## GitHub Pages（試験中）
+## GitHub Pages
 
 - **GitHub Free では、公開リポジトリでしか使えない。** 下書き、元の写真（撮影場所の情報も残っている）、過去の変更も、誰でも見られるようになる。非公開で管理したいなら、Cloudflare などを選ぶ。
-- Settings → Pages の Source を「GitHub Actions」にする。Secrets は要らない。
+- `BLOG_DEPLOY` を `on` にする前に、Settings → Pages（`https://github.com/<持ち主>/<リポジトリ>/settings/pages`）の Source を「GitHub Actions」にする。Secrets は要らない。
 - `https://名前.github.io/リポジトリ/` で出すときは、`blog.yaml` の `url` にリポジトリ名まで書く。リンクは自動でそろう。
 - 転送の設定ができないので、転送用のページで代わりをする。PDFや画像のURLは転送できない。
+- `/feed/` は中身はRSSのままだが、HTMLとして届く。読めないRSSリーダーがあるかもしれないので、登録には `/feed.xml` を案内する。
+- リポジトリ名の付くURLでは、`robots.txt` と `static/.well-known/` がドメインの直下に来ないので、検索エンジンなどは見に来ない。サイトマップは Search Console に `/sitemap.xml` のURLを直に登録する。`.well-known` を使う確認が要るなら、独自ドメインにする。
+- 独自ドメイン：Settings → Pages の Custom domain に先に入れて保存し、**そのあとで** DNS を設定する（逆にすると、他人にそのドメインを使われるおそれがある）。`CNAME` ファイルは要らない。`blog.yaml` の `url` も直す。独自ドメインでの公開は、まだ試していない。
+- 前の版に戻すボタンはない。PRを「Revert」して公開し直す（`references/ja/update-and-restore.md`）。
+- 上限：公開するもの全部で1GB、通信は月100GBがめやす。ネット販売など、商売そのもののためのサイトには使えない。
+
+出典：[独自ドメイン](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)、[上限](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
 
 ## そのほか
 

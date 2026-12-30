@@ -24,11 +24,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 2          # 下の「違い」で、1つ前と比べるため / so that the step below can compare
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
@@ -40,10 +40,11 @@ jobs:
         run: |
           python blog.py changes --from HEAD^1 2>&1 | tee changes.txt
           { echo '```'; cat changes.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.BLOG_DEPLOY == 'on'
         with:
           path: dist
+          include-hidden-files: true   # static/.well-known/ も公開する / also publish static/.well-known/
   publish:
     needs: blog
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.BLOG_DEPLOY == 'on'
@@ -56,4 +57,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
