@@ -422,6 +422,23 @@ class BuildTest(SiteCase):
         self.assertIn("posts_per_page: 3", (self.root / "blog.yaml").read_text(encoding="utf-8"))
         self.assertNotEqual((self.root / "blog.py").read_text(encoding="utf-8"), "old")
 
+    def test_another_ai_can_take_over(self):
+        """スキルがなくても、AGENTS.md から手順書にたどり着ける。古いブログには、案内を足すように伝える。"""
+        agents = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        named = re.findall(r"`(blogkit/guide/[\w-]+\.md)`", agents)
+        self.assertGreaterEqual(len(named), 4)
+        for f in named:
+            self.assertRegex((self.root / f).read_text(encoding="utf-8"), "[ぁ-ん]")
+        for f in (self.root / "blogkit/guide").glob("*.md"):
+            self.assertNotIn("references/", f.read_text(encoding="utf-8"))
+        commit(self.root)
+        self.assertNotIn("AGENTS.md", run("new_site.py", self.root, "--upgrade").stdout)
+        (self.root / "AGENTS.md").write_text("# 前の版\n", encoding="utf-8")
+        shutil.rmtree(self.root / "blogkit/guide")
+        commit(self.root)
+        self.assertIn("AGENTS.md", run("new_site.py", self.root, "--upgrade").stdout)
+        self.assertTrue((self.root / named[0]).exists())
+
     def test_failed_upgrade_is_undone(self):
         sys.path.insert(0, str(SKILL / "scripts"))
         import new_site

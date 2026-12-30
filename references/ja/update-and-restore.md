@@ -19,7 +19,7 @@ python blog.py changes
 4. `python -m pip install -r requirements.txt` のあと、`python blog.py changes` を動かす。記事を触っていないので、消えるURLはないはず。中身が変わるURLがあれば、`python blog.py preview` で見て確かめる。
 5. この更新だけのPRを出し、利用者の了承を取ってからマージする。記事の直しと混ぜない（あとで、更新だけを戻せるようにするため）。
 
-`theme/`、`.github/workflows/deploy.yml`、`.gitignore`、`AGENTS.md` は入れ替わらない。新しい版のものが要るときは、スキルの `assets/` と見比べて、要る所だけを写す。
+手順書の写し（`blogkit/guide/`）も一緒に新しくなる。`theme/`、`.github/workflows/deploy.yml`、`.gitignore`、`AGENTS.md` は入れ替わらない。`AGENTS.md` に手順書の案内がないときは、そう表示されるので、足りない行を写す。新しい版のものが要るときは、スキルの `assets/` と見比べて、要る所だけを写す。
 
 ## 公開したあとで、元に戻す
 

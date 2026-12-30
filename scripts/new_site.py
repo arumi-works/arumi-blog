@@ -28,6 +28,7 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 STARTERS = ("en",)            # assets/site-<言語>/ に、見本と設定の訳があるもの
 HOSTS = ("cloudflare", "ftp", "github-pages", "none")
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "dist", "preview", ".build-*")
+GUIDE = "blogkit/guide"                                       # 手順書の写し。スキルを持たないAIに引き継いでも、ブログの中だけで読めるように
 PROGRAM = ("blogkit", "blog.py", "requirements.txt")          # --upgrade で入れ替えるもの
 RECORD = "blogkit/installed.json"                             # 入れたときの版と中身の控え。書き換えに気づくため
 BEFORE_RECORD = {                                             # 控えを残していなかった版の、中身の印
@@ -56,6 +57,14 @@ def sums(root: Path) -> dict[str, str]:
 
 def record(root: Path) -> None:
     (root / RECORD).write_text(json.dumps({"version": VERSION, "files": sums(root)}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def guides(root: Path) -> None:
+    """手順書を、ブログの言語で写す。"""
+    folder = say("references/ja/", "references/")
+    (root / GUIDE).mkdir(parents=True, exist_ok=True)
+    for f in sorted((ASSETS.parent / folder).glob("*.md")):
+        (root / GUIDE / f.name).write_text(f.read_text(encoding="utf-8").replace(folder, GUIDE + "/"), encoding="utf-8")
 
 
 def installed(dest: Path) -> tuple[str, list[str]]:
@@ -115,6 +124,7 @@ def upgrade(dest: Path, discard: bool = False) -> None:
         new, old = Path(tmp) / "new", Path(tmp) / "old"
         old.mkdir()
         shutil.copytree(ASSETS / "site", new, ignore=SKIP)          # 全部写し終えてから入れ替える
+        guides(new)
         record(new)
         if (dest / "requirements.txt").exists():
             keep_newer(new / "requirements.txt", dest / "requirements.txt")
@@ -137,6 +147,11 @@ def upgrade(dest: Path, discard: bool = False) -> None:
               f"Updated blog.py, blogkit/ and requirements.txt ({was} → {VERSION}). Your posts, settings and theme/ are unchanged.\n"
               "There may be new dependencies, so run these in order and check the result:\n") +
           f"  cd {dest}\n  python -m pip install -r requirements.txt\n  python blog.py changes\n  python blog.py preview")
+    agents = dest / "AGENTS.md"
+    if not agents.exists() or GUIDE not in agents.read_text(encoding="utf-8"):
+        source = "assets/site/AGENTS.md" if say("ja", "en") == "ja" else "assets/site-en/AGENTS.md"
+        print(say(f"AGENTS.md に、手順書（{GUIDE}/）の案内がありません。別のAIに引き継げるように、このスキルの {source} と見比べて、足りない行を写してください",
+                  f"AGENTS.md does not mention the guides in {GUIDE}/. So that another AI can take over, compare it with {source} in this skill and copy the missing lines"))
     ignored = dest / ".gitignore"
     if ignored.exists() and {"dist/", "preview/"} & set(ignored.read_text(encoding="utf-8").split()):
         print(say(".gitignore の dist/ と preview/ は、/dist/ と /preview/ に直してください。いまのままだと、posts/preview/ のような名前の記事が git に入りません",
@@ -174,6 +189,7 @@ def main() -> None:
         shutil.rmtree(dest / "posts")
         (dest / "posts").mkdir()
         (dest / "posts" / ".gitkeep").touch()
+    guides(dest)
     record(dest)
     host = "" if "example.com" in args.url else args.url.split("//")[-1].split("/")[0].lower()
     if host.endswith(".workers.dev"):   # workers.dev では、いちばん左の名前がそのまま Worker の名前になる
