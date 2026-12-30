@@ -2,6 +2,8 @@
   // dist/ をそのまま配る。プログラムは動かさない / Serves dist/ as it is; runs no code
   "name": "__SLUG__",
   "compatibility_date": "__TODAY__",
+  // 送る直前に、必ず作り直す。検査で止まったら、何も送らない / Always rebuilds before sending; sends nothing if a check fails
+  "build": { "command": "python blog.py build" },
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",

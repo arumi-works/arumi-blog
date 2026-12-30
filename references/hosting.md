@@ -33,7 +33,22 @@ The blog is served as Workers Static Assets, not Cloudflare Pages. No code runs.
 - To see locally what the live site will do: run `python blog.py build`, then `npx wrangler@4.177.0 dev`.
 - Limits: on the free plan, 20,000 files per version, 25 MiB per file, and 2,000 redirects. `_redirects` uses two lines per redirect, with and without the final `/`, so about 1,000 redirects fit.
 
-Sources: [static assets](https://developers.cloudflare.com/workers/static-assets/), [GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [token permissions](https://developers.cloudflare.com/fundamentals/api/reference/template/), [limits](https://developers.cloudflare.com/workers/platform/limits/)
+### Connect without making a key (Workers Builds)
+
+When the user picks the GitHub repository on the Cloudflare dashboard, Cloudflare builds and publishes the blog each time `main` changes. Cloudflare makes and keeps its own key, so neither Secrets nor `BLOG_DEPLOY` is needed. Do the following instead of steps 2, 4, and 5 above. **This has been checked locally, but not yet on the real Cloudflare.**
+
+1. Set `url` in `blog.yaml` to the public address, and have a version on `main` that passes `python blog.py build`. The `workers.dev` subdomain is next to "Your subdomain" in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
+2. Check that `wrangler.jsonc` has `"build": { "command": "python blog.py build" }`. Blogs made with 0.5.1 or earlier do not, so add it before `"assets"` (the line must end with `,`).
+3. Check the name, and get the user's agreement to publish. **Connecting publishes `main` right away.**
+4. The user opens "Create application" → "GitHub" in Workers & Pages, gives permission on GitHub, and picks the repository. Under "Only select repositories", allow this blog only.
+5. Make the name the same as `name` in `wrangler.jsonc`; otherwise it fails. Leave Build command empty and Deploy command as it is (`npx wrangler deploy`), then press "Save and Deploy".
+6. Clear "Enable Preview Builds" under Settings → Build → Branch control. While it is on, branches that are not merged yet are also published at an address that anyone who knows it can open.
+
+- Do not set `BLOG_DEPLOY` to `on`. GitHub Actions is used only to check PRs.
+- A post with a future date appears the next time `main` changes after that time. To publish closer to the set time, make a URL for `main` under Settings → Builds → Deploy Hooks on Cloudflare, save it in Secrets as `CLOUDFLARE_DEPLOY_HOOK`, and set `BLOG_DEPLOY` to `hook`. The blog is then rebuilt every 6 hours. Anyone who knows this URL can start a build, so treat it like a key. For blogs made with 0.5.1 or earlier, also replace `deploy.yml` with the new one.
+- On the free plan, builds can use 3,000 minutes a month and 20 minutes each.
+
+Sources: [static assets](https://developers.cloudflare.com/workers/static-assets/), [GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [token permissions](https://developers.cloudflare.com/fundamentals/api/reference/template/), [limits](https://developers.cloudflare.com/workers/platform/limits/), [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), [Deploy Hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/), [Workers Builds limits](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
 
 ## Shared hosting (FTPS, experimental)
 

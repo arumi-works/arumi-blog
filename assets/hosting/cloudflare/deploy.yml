@@ -2,6 +2,8 @@
 # A pull request only checks that the site builds. Merging to main, and the schedule, publish it.
 # リポジトリの変数 BLOG_DEPLOY が on のときだけ公開する。止めたいときは off にする
 # Nothing is published unless the repository variable BLOG_DEPLOY is on. Set it to off to stop.
+# Cloudflare の画面からつないだときは on にしない（公開は Cloudflare がする）。予約投稿を使うなら hook にする
+# If the repository is connected on the Cloudflare dashboard, do not use on (Cloudflare publishes). Use hook for scheduled posts.
 name: ブログを公開する / Publish the blog
 
 on:
@@ -21,7 +23,7 @@ concurrency:
 
 jobs:
   blog:
-    if: github.event_name != 'schedule' || vars.BLOG_DEPLOY == 'on'   # 止めている間は、定時の実行に時間を使わない / no scheduled work while publishing is off
+    if: github.event_name != 'schedule' || vars.BLOG_DEPLOY == 'on' || vars.BLOG_DEPLOY == 'hook'   # 止めている間は、定時の実行に時間を使わない / no scheduled work while publishing is off
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -52,3 +54,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: "false"
         run: npx --yes wrangler@4.177.0 deploy
+      - name: Cloudflare に、作り直しを頼む（予約投稿） / Ask Cloudflare to rebuild (scheduled posts)
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.BLOG_DEPLOY == 'hook'
+        env:
+          CLOUDFLARE_DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error --output /dev/null --max-time 30 -X POST "$CLOUDFLARE_DEPLOY_HOOK"

@@ -33,7 +33,22 @@ Workers の静的アセット（Workers Static Assets）として配る。Cloudf
 - 手元で本番と同じ動きを見る：`python blog.py build` のあと `npx wrangler@4.177.0 dev`。
 - 上限：無料では1回に20,000ファイル、1ファイル25MiB、転送2,000件。`_redirects` は末尾の `/` の有無で2件ずつ使うので、転送は1,000件ほどまで。
 
-出典：[静的アセット](https://developers.cloudflare.com/workers/static-assets/)、[GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[トークンの権限](https://developers.cloudflare.com/fundamentals/api/reference/template/)、[上限](https://developers.cloudflare.com/workers/platform/limits/)
+### 鍵を作らずにつなぐ（Workers Builds）
+
+Cloudflare の画面で GitHub のリポジトリを選ぶと、`main` が変わるたびに Cloudflare が作って公開する。鍵は Cloudflare が自分の中に作るので、Secrets も `BLOG_DEPLOY` も要らない。上の共通の準備の2・4・5の代わりに、次をする。**手元では確かめたが、本物の Cloudflare ではまだ試していない。**
+
+1. `blog.yaml` の `url` を本番のURLにし、`python blog.py build` が通る状態で `main` に入れておく。`workers.dev` のサブドメインは [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の「Your subdomain」にある。
+2. `wrangler.jsonc` に `"build": { "command": "python blog.py build" }` があるか見る。0.5.1 までに作ったブログにはないので、`"assets"` の前に足す（行の終わりに `,` が要る）。
+3. 名前を確かめ、公開してよいか利用者の了承を取る。**つなぐと、その場で `main` が公開される。**
+4. 利用者が、Workers & Pages の「Create application」→「GitHub」で、GitHub の許可を出し、リポジトリを選ぶ。許可は「Only select repositories」で、このブログだけにする。
+5. 名前を `wrangler.jsonc` の `name` と同じにする。違うと失敗する。Build command は空、Deploy command は初めからある `npx wrangler deploy` のままにして、「Save and Deploy」を押す。
+6. Settings → Build → Branch control の「Enable Preview Builds」を外す。付いていると、マージ前のブランチも、URLを知っていれば誰でも見られる形で公開される。
+
+- `BLOG_DEPLOY` は `on` にしない。GitHub Actions は、PRの検査だけに使う。
+- 先の日時にした記事は、時刻を過ぎたあとで次に `main` が変わったときに出る。時刻どおりに近づけたいなら、Cloudflare の Settings → Builds → Deploy Hooks で `main` 用のURLを作り、Secrets に `CLOUDFLARE_DEPLOY_HOOK` として入れ、`BLOG_DEPLOY` を `hook` にする。6時間ごとに作り直す。このURLを知っている人は誰でも作り直しを動かせるので、鍵と同じに扱う。0.5.1 までに作ったブログは、`deploy.yml` も新しいものに替える。
+- 無料では、作る時間は月3,000分、1回20分まで。
+
+出典：[静的アセット](https://developers.cloudflare.com/workers/static-assets/)、[GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[トークンの権限](https://developers.cloudflare.com/fundamentals/api/reference/template/)、[上限](https://developers.cloudflare.com/workers/platform/limits/)、[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)、[Deploy Hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)、[Workers Builds の上限](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
 
 ## レンタルサーバー（FTPS、実験的）
 

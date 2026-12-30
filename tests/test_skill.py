@@ -536,6 +536,14 @@ class BuildTest(SiteCase):
                 run("new_site.py", Path(d) / "x", "--name", "x", "--url", url)
                 self.assertIn(f'"name": "{name}"', (Path(d) / "x/wrangler.jsonc").read_text(encoding="utf-8"))
 
+    def test_cloudflare_can_build_by_itself(self):
+        """Cloudflare の画面からつないだときは、wrangler がこの命令で作ってから送る。"""
+        text = (self.root / "wrangler.jsonc").read_text(encoding="utf-8")
+        settings = json.loads(re.sub(r"(?m)^\s*//.*$", "", text))
+        self.assertEqual(settings["build"]["command"], "python blog.py build")
+        for guide in ("references/hosting.md", "references/ja/hosting.md"):
+            self.assertIn(f'"command": "{settings["build"]["command"]}"', (SKILL / guide).read_text(encoding="utf-8"))
+
     def test_existing_folder_is_not_touched(self):
         self.assertNotEqual(run("new_site.py", self.root, "--name", "x").returncode, 0)
 

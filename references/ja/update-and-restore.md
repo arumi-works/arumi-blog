@@ -29,7 +29,7 @@ python blog.py changes
 2. `python -m pip install -r requirements.txt` のあと、`python blog.py build` が通り、`python blog.py changes` の中身が思ったとおりかを見る（0.3.0 より前の仕組みに戻したときは、`changes` は使えない）。
 3. 利用者の了承を取ってマージすると、前の状態で公開される。
 
-急ぐときの Cloudflare：先に GitHub の Variables で `BLOG_DEPLOY` を `off` にする（定時の公開で、おかしい版がもう一度出るのを防ぐ）。次に Cloudflare の [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) でブログを開き、Deployments で前の版の「Rollback」を選ぶ。そのあと上の手順でリポジトリも直し、`on` に戻す。戻せるのは新しいほうから100版まで。30日より前の版は、消えていることがある。
+急ぐときの Cloudflare：先に GitHub の Variables で `BLOG_DEPLOY` を `off` にする（定時の公開で、おかしい版がもう一度出るのを防ぐ）。次に Cloudflare の [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) でブログを開き、Deployments で前の版の「Rollback」を選ぶ。そのあと上の手順でリポジトリも直し、`on` に戻す。戻せるのは新しいほうから100版まで。30日より前の版は、消えていることがある。Cloudflare の画面からつないだブログでは、`BLOG_DEPLOY` の代わりに、直すまで `main` に何も入れない（入れると公開される）。`hook` にしているなら `off` にする。
 
 ## 消した記事を取り戻す
 

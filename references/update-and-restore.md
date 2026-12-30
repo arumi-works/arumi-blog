@@ -29,7 +29,7 @@ Undo the bad change by adding a change that reverses it. Do not use anything tha
 2. After `python -m pip install -r requirements.txt`, check that `python blog.py build` passes and that `python blog.py changes` lists what you expect (`changes` is not available after going back to a program older than 0.3.0).
 3. Merge once the user agrees, and the earlier state is published.
 
-When it is urgent, on Cloudflare: first set `BLOG_DEPLOY` to `off` under Variables on GitHub (otherwise the scheduled run publishes the bad version again). Then open the blog in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) on Cloudflare, and choose "Rollback" on an earlier version under Deployments. After that, fix the repository with the steps above and set it back to `on`. Only the latest 100 versions can be restored, and versions older than 30 days may have been deleted.
+When it is urgent, on Cloudflare: first set `BLOG_DEPLOY` to `off` under Variables on GitHub (otherwise the scheduled run publishes the bad version again). Then open the blog in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) on Cloudflare, and choose "Rollback" on an earlier version under Deployments. After that, fix the repository with the steps above and set it back to `on`. Only the latest 100 versions can be restored, and versions older than 30 days may have been deleted. For a blog connected on the Cloudflare dashboard, instead of using `BLOG_DEPLOY`, put nothing on `main` until the fix is ready (anything that goes in is published). If it is set to `hook`, set it to `off`.
 
 ## Bring back a deleted post
 
