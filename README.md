@@ -6,6 +6,8 @@ An Agent Skill for building, publishing, and maintaining standalone static blogs
 
 Listed in [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare).
 
+**Looking for 2–3 people to try it.** Build one blog by following [Getting started](#getting-started), then [open a blank issue](https://github.com/kshooto-cmyk/arumi-blog/issues/new/choose) and tell us where you got stuck. Unfinished attempts and non-engineers are welcome. Issues are public, so leave out tokens, passwords, and email addresses.
+
 [**See a live demo**](https://arumi-blog-demo.arumi-contact.workers.dev/) (in Japanese)
 
 ![A blog made with the skill: the home page on a computer and a post on a phone](docs/screenshot-en.png)
