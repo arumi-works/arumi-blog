@@ -6,7 +6,7 @@
 
 已收录于 [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare)。
 
-**诚邀 2～3 位朋友试用。** 请按照[快速开始](#快速开始)搭建一个博客，然后[提交一个空白 issue](https://github.com/arumi-works/arumi-blog/issues/new/choose)，告诉我们你遇到了哪些问题。即使中途放弃也没关系，也欢迎非工程师参加。issue 是公开的，请不要写入令牌、密码或邮箱地址。
+**诚邀 2～3 位朋友试用。** 请按照[快速开始](#快速开始)搭建一个博客，然后通过[“提交试用反馈”表单](https://github.com/arumi-works/arumi-blog/issues/new/choose)，告诉我们你遇到了哪些问题。即使中途放弃也没关系，也欢迎非工程师参加。issue 是公开的，请不要写入令牌、密码或邮箱地址。
 
 [**查看演示博客**](https://arumi-blog-demo.arumi-contact.workers.dev/)（日语）
 

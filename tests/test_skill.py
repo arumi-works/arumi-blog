@@ -1127,6 +1127,17 @@ class SkillFileTest(unittest.TestCase):
             text = (SKILL / guide).read_text(encoding="utf-8")
             self.assertEqual({b for b in blanks if b not in text}, set(), guide)
 
+    def test_trial_forms_match(self):
+        """感想の入力フォームは、日本語と中国語で、質問・必須・選択肢の数がそろっている。"""
+        folder = SKILL / ".github" / "ISSUE_TEMPLATE"
+        if not folder.exists():
+            self.skipTest("no .github")
+        ja, zh = (yaml.safe_load((folder / f).read_text(encoding="utf-8")) for f in ("trial-report.yml", "trial-report.zh-CN.yml"))
+        shape = lambda form: [(q["type"], q.get("id"), q.get("validations"), sorted(q["attributes"]), len(q["attributes"].get("options", []))) for q in form["body"]]
+        self.assertEqual(shape(ja), shape(zh))
+        self.assertEqual(set(ja), set(zh))
+        self.assertNotRegex(str(zh), r"[ぁ-んァ-ヶ]")
+
     def test_license_travels_with_the_blog(self):
         self.assertEqual((SKILL / "LICENSE").read_text(), (SKILL / "assets/site/blogkit/LICENSE").read_text())
 

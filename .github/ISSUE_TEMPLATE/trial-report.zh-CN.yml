@@ -1,0 +1,73 @@
+name: 提交试用反馈（简体中文）
+description: 欢迎用 arumi-blog 搭建过博客的朋友告诉我们感受。中途放弃也没关系
+title: "试用反馈："
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你的试用。即使没有完成全部步骤，只要告诉我们卡在了哪里，就很有帮助。
+        只填写带 * 的项目即可提交。
+
+        **这里填写的内容任何人都能看到。** 请不要写入密码、API 令牌、邮箱地址或 Account ID。粘贴截图时，也请确认其中没有这些信息。
+  - type: dropdown
+    id: progress
+    attributes:
+      label: 你进行到了哪一步？
+      options:
+        - 还没开始，或停在了让 AI 开始制作的阶段
+        - 在自己的电脑或 AI 的界面中看到了博客
+        - 已发布到网上
+        - 发布之后，还添加或修改了文章
+    validations:
+      required: true
+  - type: textarea
+    id: stuck
+    attributes:
+      label: 哪些地方卡住了，或者不容易理解？
+      description: 在哪个界面、遇到了什么问题。如果已经解决，也欢迎写下解决方法。没有的话，写“无”即可。
+    validations:
+      required: true
+  - type: input
+    id: ai
+    attributes:
+      label: 使用的 AI
+      description: 我们想了解用哪些 AI 可以完成全部步骤。
+      placeholder: 例如：Claude Code、Antigravity
+    validations:
+      required: true
+  - type: dropdown
+    id: plan
+    attributes:
+      label: AI 的付费方案（选填）
+      description: 我们想了解只用免费额度能否搭建博客。不需要填写金额。
+      options:
+        - 免费
+        - 付费
+        - 不想回答
+  - type: input
+    id: computer
+    attributes:
+      label: 使用的电脑
+      placeholder: 例如：Windows、Mac、Chromebook
+  - type: dropdown
+    id: host
+    attributes:
+      label: 发布到哪里
+      options:
+        - Cloudflare
+        - GitHub Pages
+        - 其他
+        - 没有发布
+  - type: dropdown
+    id: experience
+    attributes:
+      label: 开始之前的 GitHub 使用经验
+      options:
+        - 没有用过
+        - 用过一点
+        - 平时经常使用
+  - type: textarea
+    id: impression
+    attributes:
+      label: 其他感想
+      description: 花了多长时间、哪些地方不错、是否愿意继续使用、博客的网址（仅限愿意公开的情况）等，都可以写。
