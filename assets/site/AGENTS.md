@@ -1,6 +1,6 @@
 # このブログで作業するAIへ
 
-このブログは [arumi-blog](https://github.com/kshooto-cmyk/arumi-blog) で作った。前のAIとの会話は引き継がれない。知っておくことは、このファイルと `blogkit/guide/` に全部ある。
+このブログは [arumi-blog](https://github.com/arumi-works/arumi-blog) で作った。前のAIとの会話は引き継がれない。知っておくことは、このファイルと `blogkit/guide/` に全部ある。
 
 始める前に、頼まれたことに合う手順書を読む：
 

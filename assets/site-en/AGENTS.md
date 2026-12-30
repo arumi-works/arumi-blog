@@ -1,6 +1,6 @@
 # For AI agents working on this blog
 
-This blog was made with [arumi-blog](https://github.com/kshooto-cmyk/arumi-blog). Conversations with earlier AI agents are not handed over. Everything you need to know is in this file and in `blogkit/guide/`.
+This blog was made with [arumi-blog](https://github.com/arumi-works/arumi-blog). Conversations with earlier AI agents are not handed over. Everything you need to know is in this file and in `blogkit/guide/`.
 
 Before you start, read the guide for what you were asked to do:
 

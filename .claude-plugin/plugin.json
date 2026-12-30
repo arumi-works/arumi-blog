@@ -4,8 +4,8 @@
   "version": "0.5.1",
   "description": "Build, publish, and maintain a standalone static blog from Markdown files in GitHub, without WordPress. Deploys to Cloudflare Workers through GitHub Actions.",
   "author": { "name": "arumi" },
-  "homepage": "https://github.com/kshooto-cmyk/arumi-blog",
-  "repository": "https://github.com/kshooto-cmyk/arumi-blog",
+  "homepage": "https://github.com/arumi-works/arumi-blog",
+  "repository": "https://github.com/arumi-works/arumi-blog",
   "license": "MIT",
   "keywords": ["blog", "static-site", "cloudflare", "wordpress-migration", "markdown"]
 }
