@@ -40,6 +40,7 @@ git clone https://github.com/kshooto-cmyk/arumi-blog ~/.claude/skills/arumi-blog
 - Removes location and other metadata from photos (jpg, png, webp) in the published files. The originals in your repository still contain it, so be careful about who can see the repository
 - Adds a disclosure automatically to pages with a product box (`:::product`) or links to the affiliate domains you list
 - See which URLs would be added, changed, or removed before you publish. Updating the program leaves posts, settings, and the look alone, and can be undone
+- Can be handed over to another AI: the rules and guides for AI agents are kept in the blog's own repository, so work can go on without the earlier conversations
 - Imports posts, pages, and images from WordPress, keeping the same URLs where possible
 - Publishes automatically from GitHub:
 
@@ -84,6 +85,9 @@ Requires Python 3.11 or later.
 - Importing from WordPress, with a real WordPress 7.2 set up for practice (December 2026): about 130 posts with images, video, tables, and Japanese URLs. Not yet tried on a long-running site with many plugins
 - The v0.4.0 publishing setup, with a real blog on GitHub Pages (December 30, 2026): pages, images, a Japanese URL, search data, RSS, redirects from old URLs, and the 404 page were checked on the published site. Not yet tried with a custom domain
 - Going back to an earlier version of a published blog with "Rollback" on the Cloudflare dashboard (December 30, 2026)
+- Handing over to another AI, with one blog on GitHub Pages (December 30, 2026, v0.5.0): Google Antigravity on its free plan took over a blog made by Claude, updated the program, and added a post. GitHub Copilot on its free plan then took over, revised that post, and opened a PR. No AI was given the earlier conversations. No URLs changed, and the writing style the previous AI had recorded was kept
+  - Copilot did not set the time of the revision (`updated`). From v0.5.1, running `changes` before publishing points this out
+  - This was one try with one blog. A person connected the AIs to GitHub and merged the PRs
 - Locally only (experimental): uploading to shared hosting
 
 For anything experimental, make a backup and try it somewhere safe first.

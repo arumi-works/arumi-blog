@@ -509,6 +509,18 @@ class BuildTest(SiteCase):
             with self.assertRaises(BlogError):
                 changes(self.root, wrong)
 
+    def test_revised_posts_need_a_new_date(self):
+        self.post("held", "前。", draft="true")
+        commit(self.root)
+        self.post("hello", "直した本文です。", categories=["notes"])
+        self.post("held", "後。")
+        got = changes(self.root)
+        self.assertIn("updated", got)
+        self.assertIn("  posts/hello/index.md", got)
+        self.assertNotIn("posts/held", got)
+        self.post("hello", "直した本文です。", categories=["notes"], updated="2027-01-05 09:00")
+        self.assertNotIn("updated", changes(self.root))
+
     def test_changes_without_a_history(self):
         with self.assertRaises(BlogError):
             changes(self.root)
