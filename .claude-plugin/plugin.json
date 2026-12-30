@@ -1,7 +1,7 @@
 {
   "name": "arumi-blog",
   "displayName": "arumi-blog",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Build, publish, and maintain a standalone static blog from Markdown files in GitHub, without WordPress. Deploys to Cloudflare Workers or GitHub Pages through GitHub Actions.",
   "author": { "name": "arumi" },
   "homepage": "https://github.com/arumi-works/arumi-blog",

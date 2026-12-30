@@ -29,7 +29,15 @@ Undo the bad change by adding a change that reverses it. Do not use anything tha
 2. After `python -m pip install -r requirements.txt`, check that `python blog.py build` passes and that `python blog.py changes` lists what you expect (`changes` is not available after going back to a program older than 0.3.0).
 3. Merge once the user agrees, and the earlier state is published.
 
-When it is urgent, on Cloudflare: first set `BLOG_DEPLOY` to `off` under Variables on GitHub (otherwise the scheduled run publishes the bad version again). Then open the blog in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) on Cloudflare, and choose "Rollback" on an earlier version under Deployments. After that, fix the repository with the steps above and set it back to `on`. Only the latest 100 versions can be restored, and versions older than 30 days may have been deleted.
+When it is urgent, you can go back to an earlier version on the Cloudflare dashboard first.
+
+1. Keep the bad version from being published again.
+   - A blog published from GitHub Actions: set `BLOG_DEPLOY` to `off` under Variables on GitHub.
+   - A blog connected on the Cloudflare dashboard: put nothing on `main` until the fix is ready (anything that goes in is published). If `BLOG_DEPLOY` is `hook`, set it to `off`.
+2. Open the blog in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) on Cloudflare, and choose "Rollback" on an earlier version under Deployments. Only the latest 100 versions can be restored, and versions older than 30 days may have been deleted.
+3. Fix the repository with the steps above, then put `BLOG_DEPLOY` back to what it was.
+   - A blog published from GitHub Actions: `on`.
+   - A blog connected on the Cloudflare dashboard: never `on` (both would publish). Use `hook` only if you used it for scheduled posts.
 
 ## Bring back a deleted post
 

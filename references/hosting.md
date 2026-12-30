@@ -4,7 +4,7 @@ With every host, whatever reaches `main` on GitHub is published. `.github/workfl
 
 Steps for every host:
 
-1. Create a GitHub repository and push the blog. Start with a private one, because drafts and the history of deleted text are visible too. **The first branch pushed to an empty repository must be `main`** (`git branch -M main`, then `git push -u origin main`). Nothing on `main` is published until `BLOG_DEPLOY` exists. After that, work on another branch and open PRs.
+1. Create a GitHub repository and push the blog. Start with a private one, because drafts and the history of deleted text are visible too. **The first branch pushed to an empty repository must be `main`** (`git branch -M main`, then `git push -u origin main`). Nothing on `main` is published until `BLOG_DEPLOY` exists (once the blog is connected on the Cloudflare dashboard, it is published whatever `BLOG_DEPLOY` is). After that, work on another branch and open PRs.
    - If another branch is pushed first, it becomes the default branch, and no PR can be opened because there is no `main`. In that case, ask the user to rename it to `main` with the pencil button under Settings → General → Default branch on GitHub. Locally, run `git fetch origin` and continue on a new branch made from `origin/main`.
 2. **The user** adds the Secrets for the host. Keys are never pasted into the chat or a file.
    - Where: open the blog's repository on GitHub, then Settings at the top → Secrets and variables on the left → Actions. The direct address is `https://github.com/<owner>/<repository>/settings/secrets/actions`. Give the user the URL with the names filled in.
@@ -15,7 +15,7 @@ Steps for every host:
 5. Run "ブログを公開する / Publish the blog" by hand under Actions.
 6. Once it is live, open the home page, a post, search, a URL that does not exist (404), `/feed.xml`, and `/sitemap.xml` to check them.
 
-While `BLOG_DEPLOY` is `on`, the workflow also runs every 6 hours, for scheduled posts. In a private repository, these runs also use the free allowance of GitHub Actions. If you do not schedule posts, you can remove `schedule` from `deploy.yml`. In a public repository with no activity for 60 days, GitHub stops scheduled runs.
+While `BLOG_DEPLOY` is `on` (or `hook`, with Cloudflare), the workflow also runs every 6 hours, for scheduled posts. In a private repository, these runs also use the free allowance of GitHub Actions. If you do not schedule posts, you can remove `schedule` from `deploy.yml`. In a public repository with no activity for 60 days, GitHub stops scheduled runs.
 
 ## Cloudflare (recommended)
 
@@ -33,7 +33,24 @@ The blog is served as Workers Static Assets, not Cloudflare Pages. No code runs.
 - To see locally what the live site will do: run `python blog.py build`, then `npx wrangler@4.177.0 dev`.
 - Limits: on the free plan, 20,000 files per version, 25 MiB per file, and 2,000 redirects. `_redirects` uses two lines per redirect, with and without the final `/`, so about 1,000 redirects fit.
 
-Sources: [static assets](https://developers.cloudflare.com/workers/static-assets/), [GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [token permissions](https://developers.cloudflare.com/fundamentals/api/reference/template/), [limits](https://developers.cloudflare.com/workers/platform/limits/)
+### Connect without making a key (Workers Builds)
+
+When the user picks the GitHub repository on the Cloudflare dashboard, Cloudflare builds and publishes the blog each time `main` changes. Cloudflare makes and keeps its own key, so neither Secrets nor `BLOG_DEPLOY` is needed. Do the following instead of steps 2, 4, and 5 above. Checked with a private repository and `workers.dev` (December 2026). **For a first blog, this takes the least work.**
+
+1. Set `url` in `blog.yaml` to the public address, and have a version on `main` that passes `python blog.py build`. The `workers.dev` subdomain is next to "Your subdomain" in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
+2. Check that `wrangler.jsonc` has `"build": { "command": "python blog.py build" }` and `"preview_urls": false`. Blogs made with 0.5.1 or earlier do not, so add them before `"assets"` (each line must end with `,`). `preview_urls` keeps single versions and branches from getting their own addresses.
+3. Check the name, and get the user's agreement to publish. **Connecting publishes `main` right away.**
+4. The user opens "Create application" → "GitHub" in Workers & Pages, gives permission on GitHub, and picks the repository. Under "Only select repositories", allow this blog only. If they have more than one Cloudflare account, first check at the top left which one is open.
+5. Make the name the same as `name` in `wrangler.jsonc`; otherwise it fails. Leave Build command empty and Deploy command as it is (`npx wrangler deploy`), then press "Save and Deploy".
+6. Wait until the top row under Deployments is ready (about a minute). If the overview says there is no active URL, turn on only "Production" for `workers.dev` under Domains. Once it is on, it stays on after later publishes. If the address shown differs from `url` in `blog.yaml`, correct `url` and put the change on `main`.
+7. Before pushing any branch other than `main`, clear "Enable Preview Builds" under Settings → Build → Branch control. While it is on, Cloudflare also tries to build branches that are not merged yet, and a failure puts a red cross on the PR. Also check for previews that were made earlier, and delete any that remain.
+
+- Do not set `BLOG_DEPLOY` to `on`. **If it is already `on`, set it to `off` before connecting.** Otherwise both Cloudflare and GitHub Actions publish the blog. GitHub Actions is used only to check PRs.
+- A post with a future date appears the next time `main` changes after that time. To publish closer to the set time (this part has not been tried for real yet), make a URL for `main` under Settings → Builds → Deploy Hooks on Cloudflare, save it in Secrets as `CLOUDFLARE_DEPLOY_HOOK`, and set `BLOG_DEPLOY` to `hook`. The blog is then rebuilt every 6 hours. Success in Actions only means that Cloudflare accepted the request. Check Deployments on Cloudflare to see whether it was published. Anyone who knows this URL can start a build, so treat it like a key. For blogs made with 0.5.1 or earlier, also replace `deploy.yml` with the new one.
+- When a check stops the build, the commit on GitHub gets a red cross and the published blog stays as it was. Follow "Details" to see the cause in the Cloudflare log.
+- On the free plan, builds can use 3,000 minutes a month and 20 minutes each.
+
+Sources: [static assets](https://developers.cloudflare.com/workers/static-assets/), [GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [token permissions](https://developers.cloudflare.com/fundamentals/api/reference/template/), [limits](https://developers.cloudflare.com/workers/platform/limits/), [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), [Deploy Hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/), [Workers Builds limits](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
 
 ## Shared hosting (FTPS, experimental)
 

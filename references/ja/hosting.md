@@ -4,7 +4,7 @@
 
 共通の準備：
 
-1. GitHub にリポジトリを作って送る。初めは非公開がよい。下書きと、消した文の履歴も見えるため。**空のリポジトリに最初に送るブランチは `main` にする**（`git branch -M main` のあと `git push -u origin main`）。`BLOG_DEPLOY` がない間は、`main` に入れても公開されない。次からは別のブランチで直し、PRを出す。
+1. GitHub にリポジトリを作って送る。初めは非公開がよい。下書きと、消した文の履歴も見えるため。**空のリポジトリに最初に送るブランチは `main` にする**（`git branch -M main` のあと `git push -u origin main`）。`BLOG_DEPLOY` がない間は、`main` に入れても公開されない（Cloudflare の画面からつないだあとは、`BLOG_DEPLOY` に関係なく公開される）。次からは別のブランチで直し、PRを出す。
    - `main` でないブランチを先に送ると、それが既定のブランチになり、`main` がないのでPRを作れない。そのときは利用者に、GitHub の Settings → General → Default branch の鉛筆のボタンで、名前を `main` に変えてもらう。手元では `git fetch origin` のあと、`origin/main` から新しいブランチを作って続ける。
 2. 公開先ごとの Secrets を**利用者が**入れる。鍵は、チャットやファイルに貼らない。
    - 場所：GitHub でブログのリポジトリを開き、上の Settings → 左の Secrets and variables → Actions。直に開くなら `https://github.com/<持ち主>/<リポジトリ>/settings/secrets/actions`。利用者には、名前を入れたURLを渡す。
@@ -15,7 +15,7 @@
 5. Actions の「ブログを公開する / Publish the blog」を手で動かす。
 6. 公開されたら、トップ・記事・検索・ないURL（404）・`/feed.xml`・`/sitemap.xml` を開いて確かめる。
 
-先の日時にした記事のため、`BLOG_DEPLOY` が `on` の間は6時間ごとにも動く。非公開リポジトリでは、この実行も GitHub Actions の無料枠を使う。予約投稿を使わないなら、`deploy.yml` の `schedule` を消してよい。公開リポジトリで60日動きがないと、GitHub が定時の実行を止める。
+先の日時にした記事のため、`BLOG_DEPLOY` が `on`（Cloudflare では `hook` も）の間は6時間ごとにも動く。非公開リポジトリでは、この実行も GitHub Actions の無料枠を使う。予約投稿を使わないなら、`deploy.yml` の `schedule` を消してよい。公開リポジトリで60日動きがないと、GitHub が定時の実行を止める。
 
 ## Cloudflare（おすすめ）
 
@@ -33,7 +33,24 @@ Workers の静的アセット（Workers Static Assets）として配る。Cloudf
 - 手元で本番と同じ動きを見る：`python blog.py build` のあと `npx wrangler@4.177.0 dev`。
 - 上限：無料では1回に20,000ファイル、1ファイル25MiB、転送2,000件。`_redirects` は末尾の `/` の有無で2件ずつ使うので、転送は1,000件ほどまで。
 
-出典：[静的アセット](https://developers.cloudflare.com/workers/static-assets/)、[GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[トークンの権限](https://developers.cloudflare.com/fundamentals/api/reference/template/)、[上限](https://developers.cloudflare.com/workers/platform/limits/)
+### 鍵を作らずにつなぐ（Workers Builds）
+
+Cloudflare の画面で GitHub のリポジトリを選ぶと、`main` が変わるたびに Cloudflare が作って公開する。鍵は Cloudflare が自分の中に作るので、Secrets も `BLOG_DEPLOY` も要らない。上の共通の準備の2・4・5の代わりに、次をする。非公開リポジトリと `workers.dev` で確かめた（2026年12月）。**初めて公開するなら、こちらがいちばん手間が少ない。**
+
+1. `blog.yaml` の `url` を本番のURLにし、`python blog.py build` が通る状態で `main` に入れておく。`workers.dev` のサブドメインは [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の「Your subdomain」にある。
+2. `wrangler.jsonc` に `"build": { "command": "python blog.py build" }` と `"preview_urls": false` があるか見る。0.5.1 までに作ったブログにはないので、`"assets"` の前に足す（どちらも行の終わりに `,` が要る）。`preview_urls` は、版ごと・ブランチごとの住所を出さないための設定。
+3. 名前を確かめ、公開してよいか利用者の了承を取る。**つなぐと、その場で `main` が公開される。**
+4. 利用者が、Workers & Pages の「Create application」→「GitHub」で、GitHub の許可を出し、リポジトリを選ぶ。許可は「Only select repositories」で、このブログだけにする。Cloudflare のアカウントをいくつか持っているなら、先に、左上でどのアカウントを開いているかを見る。
+5. 名前を `wrangler.jsonc` の `name` と同じにする。違うと失敗する。Build command は空、Deploy command は初めからある `npx wrangler deploy` のままにして、「Save and Deploy」を押す。
+6. 「デプロイ」（Deployments）のいちばん上が「準備完了」になるのを待つ（1分ほど）。概要に「有効な URL がありません」と出たら、「ドメイン」（Domains）で `workers.dev` の「プロダクション」（Production）だけをオンにする。一度オンにすれば、次の公開のあとも残る。出た住所が `blog.yaml` の `url` と違うときは、`url` を直して `main` に入れる。
+7. `main` 以外のブランチを送る前に、Settings → Build → Branch control の「Enable Preview Builds」を外す。付いていると、マージ前のブランチも作ろうとし、失敗するとPRに赤い×が付く。前に作られたプレビューが残っていないかも見て、あれば消す。
+
+- `BLOG_DEPLOY` は `on` にしない。**もう `on` なら、つなぐ前に `off` にする。** `on` のままだと、Cloudflare と GitHub Actions の両方から公開される。GitHub Actions は、PRの検査だけに使う。
+- 先の日時にした記事は、時刻を過ぎたあとで次に `main` が変わったときに出る。時刻どおりに近づけたいなら（ここから先は、本物ではまだ試していない）、Cloudflare の Settings → Builds → Deploy Hooks で `main` 用のURLを作り、Secrets に `CLOUDFLARE_DEPLOY_HOOK` として入れ、`BLOG_DEPLOY` を `hook` にする。6時間ごとに作り直す。Actions の成功は、Cloudflare が頼みを受け付けたことだけを表す。公開できたかは、Cloudflare の「デプロイ」で見る。このURLを知っている人は誰でも作り直しを動かせるので、鍵と同じに扱う。0.5.1 までに作ったブログは、`deploy.yml` も新しいものに替える。
+- 検査で止まったときは、GitHub のコミットに赤い×が付き、公開中のブログは前のまま残る。原因は、その「Details」から Cloudflare のログで見る。
+- 無料では、作る時間は月3,000分、1回20分まで。
+
+出典：[静的アセット](https://developers.cloudflare.com/workers/static-assets/)、[GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[トークンの権限](https://developers.cloudflare.com/fundamentals/api/reference/template/)、[上限](https://developers.cloudflare.com/workers/platform/limits/)、[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)、[Deploy Hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)、[Workers Builds の上限](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
 
 ## レンタルサーバー（FTPS、実験的）
 
