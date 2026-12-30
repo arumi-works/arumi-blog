@@ -2,11 +2,11 @@
 
 [English](README.md) | [日本語](README.ja.md) | **简体中文**
 
-一个 Agent Skill：让 AI 帮你搭建、发布和维护不依赖 WordPress 的独立静态博客。文章是存放在 GitHub 上的 Markdown 文件，发布出来的网站是纯 HTML。凡是能读取 Agent Skills 格式（`SKILL.md`）的 AI 都可以使用，例如 Claude Code 和 Codex。
+一个 Agent Skill：让 AI 智能体帮你搭建、发布和维护不依赖 WordPress 的独立静态博客。文章以 Markdown 文件的形式存放在 GitHub 上，发布后的网站是纯 HTML。任何支持 Agent Skills 格式（`SKILL.md`）的 AI 智能体都可以使用，例如 Claude Code 和 Codex。
 
 已收录于 [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare)。
 
-**正在寻找 2～3 位愿意试用的朋友。** 请按照[快速开始](#快速开始)搭建一个博客，然后[新建一个 issue](https://github.com/arumi-works/arumi-blog/issues/new/choose)，告诉我们你卡在了哪里。中途放弃了也没关系，不是工程师也欢迎。issue 是公开的，请不要写入令牌、密码或邮箱地址。
+**诚邀 2～3 位朋友试用。** 请按照[快速开始](#快速开始)搭建一个博客，然后[提交一个 issue](https://github.com/arumi-works/arumi-blog/issues/new/choose)，告诉我们你遇到了哪些问题。即使中途放弃也没关系，也欢迎非工程师参加。issue 是公开的，请不要写入令牌、密码或邮箱地址。
 
 [**查看演示博客**](https://arumi-blog-demo.arumi-contact.workers.dev/)（日语）
 
@@ -34,17 +34,17 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 
 ## 功能
 
-- 文章、分类和按月归档、站内搜索、RSS、站点地图、目录、相关文章，以及面向搜索引擎的结构化数据
-- 草稿和定时发布（默认每 6 小时运行一次发布流程，文章会在到达设定时间后的第一次运行时发布）
+- 文章、分类归档和按月归档、站内搜索、RSS、站点地图、文章目录、相关文章，以及面向搜索引擎的结构化数据
+- 草稿和定时发布（默认每 6 小时运行一次发布流程；到达设定时间后，文章会在下一次发布流程运行时发布）
 - 发布前检查。如果有未写完的标记、站内失效链接或缺失的图片，构建就会停止，不会发布任何内容。不检查指向其他网站的链接
-- 从发布的照片（jpg、png、webp）中删除拍摄地点等元数据。仓库里的原图仍保留这些信息，请注意仓库的可见范围
+- 生成发布文件时，会删除照片（jpg、png、webp）中的拍摄地点等元数据。仓库中的原图仍保留这些信息，请注意仓库的可见范围
 - 对于含有商品框（`:::product`）的页面，或含有指向你所列联盟推广域名的链接的页面，自动加上推广声明
-- 发布前可以查看哪些 URL 会新增、改变或消失。更新程序不会改动文章、设置和外观，并且可以恢复到原来的版本
+- 发布前可以查看哪些 URL 会新增、变更或消失。更新程序时，不会改动文章、设置和外观；更新后也可以回滚到之前的版本
 - 可以交接给另一个 AI：给 AI 看的规则和指南保存在博客自己的仓库里，没有之前的对话也能继续工作
 - 从 WordPress 导入文章、页面和图片，并尽可能保留原来的 URL
 - 从 GitHub 自动发布：
 
-| 发布到 | 状态 |
+| 发布目标 | 状态 |
 | --- | --- |
 | Cloudflare Workers（静态资源，不是 Cloudflare Pages） | 标准 |
 | GitHub Pages | 已验证（GitHub Free 仅限公开仓库） |
@@ -52,13 +52,13 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 
 没有评论、会员和购物车功能，也没有管理后台。
 
-> **如果读者在中国大陆：** 我们没有在中国大陆测试过访问情况，请先用一个小博客试一试。2023 年有用户反映 [`workers.dev` 域名被屏蔽，无法直接访问](https://github.com/maple3142/GDIndex/issues/206)，使用 Cloudflare 时建议绑定自己的域名。也可以把网站上传到支持 FTPS 的虚拟主机（实验性）。按照[阿里云的说明](https://help.aliyun.com/knowledge_detail/102270.html)，网站托管在中国内地的服务器上需要 ICP 备案；托管在内地以外的服务器上不需要 ICP 备案，但需要公安联网备案。具体要求请向服务商确认。
+> **如果读者在中国大陆：** 我们没有在中国大陆测试过访问情况，请先用一个小博客试一试。2023 年有用户反映 [`workers.dev` 域名被屏蔽，无法直接访问](https://github.com/maple3142/GDIndex/issues/206#issuecomment-1407354208)，使用 Cloudflare 时建议绑定自己的域名。也可以把网站上传到支持 FTPS 的虚拟主机（实验性）。按照阿里云的说明，网站托管在中国内地的服务器上需要 ICP 备案，托管在中国内地以外的服务器上则不需要（[ICP 备案的说明](https://help.aliyun.com/knowledge_detail/102270.html)）。另外，已完成 ICP 备案的网站，以及托管在中国内地以外但为中国内地提供服务的网站，都需要办理公安联网备案；后者须在网站开通之日起 30 日内办理（[公安联网备案的说明](https://help.aliyun.com/zh/icp-filing/basic-icp-service/the-public-security-network-for-record-and-cancellation)）。具体要求请向服务商确认。
 
 ## 语言
 
 博客界面、示例文章和设置、程序的提示信息，以及给 AI 看的指南，都有英语和日语两种版本。创建博客时用 `--language` 选择。程序内部的注释是日语。中文目前只有这份 README。
 
-用中文写博客时，先用英语创建，把 `theme/strings.en.yaml` 复制为 `theme/strings.zh-CN.yaml` 并翻译，再把 `blog.yaml` 中的 `language` 改为 `zh-CN`。默认字体以日文字体优先，请在 `theme/style.css` 里换成中文字体。这些都可以交给 AI 来做。程序的提示信息会以英语显示。
+用中文写博客时，请先用英语创建博客，将 `theme/strings.en.yaml` 复制为 `theme/strings.zh-CN.yaml` 并翻译，再将 `blog.yaml` 中的 `language` 改为 `zh-CN`。默认字体优先使用日文字体，请在 `theme/style.css` 中改为中文字体。这些步骤都可以交给 AI 完成。程序的提示信息将以英语显示。
 
 ## 快速开始
 
@@ -89,7 +89,7 @@ python blog.py preview
 - 用 Cloudflare 控制台的“Rollback”把已发布的博客恢复到之前的版本（2026 年 12 月 30 日）
 - 不创建密钥的发布方式（在 Cloudflare 控制台选择 GitHub 仓库），在真实的 Cloudflare 上确认（2026 年 12 月 31 日，v0.6.0）：从私有仓库发布了示例博客，新文章会自动出现；检查未通过而停止构建时，已发布的博客保持原样。尚未在自定义域名和定时发布的设置下试过
 - 交接给另一个 AI，使用 GitHub Pages 上的一个博客（2026 年 12 月 30 日，v0.5.0）：Google Antigravity 的免费方案接手了由 Claude 制作的博客，更新了程序并添加了一篇文章。随后 GitHub Copilot 的免费方案接手，修改了那篇文章并创建了 PR。没有把之前的对话交给任何一个 AI。URL 没有变化，前一个 AI 记录下来的文风也得到了保持
-  - Copilot 没有写上修改时间（`updated`）。从 v0.5.1 起，发布前运行 `changes` 就会提示这一点
+  - Copilot 未填写修改时间（`updated`）。从 v0.5.1 起，发布前运行 `changes` 就会提示这一点
   - 这只是用一个博客试了一次。AI 与 GitHub 的连接设置和 PR 的合并由人来做
 - 仅在本地试过（实验性）：上传到虚拟主机
 
