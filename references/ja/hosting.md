@@ -58,7 +58,7 @@ Cloudflare の画面で GitHub のリポジトリを選ぶと、`main` が変わ
 
 向かないとき：
 
-- 写真が多いブログ。無料プランでは、1つの置き場所に32MBまで、全部で100MBまで。消した写真も、記録に残る分は数える。
+- 写真がとても多いブログ。無料プランでは、1つの置き場所に32MBまで、全部で100MBまで。消した写真も、記録に残る分は数える。写真だけを KV に置けば、合わせて約750MBまで置ける（下の「写真を KV に置く」）。
 - 使うAIが、手元で命令を動かせないとき。`git`・`npx`（Node.js）・Python が要る。GitHub としかつながらないAIでは使えない。
 - 日時を指定した公開。時刻を過ぎたあとで、次に `main` が変わったときに出る。
 
@@ -85,6 +85,24 @@ python -m blogkit.artifacts publish --ok 1a2b3c4
 
 `publish --ok` がマージの代わりになる。了承のあとで中身が変わっていたら、送らずに止まる。**`--ok` は、利用者が違いと画面を見て、公開してよいと言ったあとでだけ付ける。** GitHub と違って、AIが了承なしに `main` へ送るのを止めるボタンはない。
 
+### 写真を KV に置く（実験的）
+
+写真が増えそうなら、写真だけを Cloudflare KV に置ける。無料プランの KV は、アカウント全部で1GB。文字に直して入れる分だけ増えるので、写真では約750MB（1枚300KBで約2,500枚）になる。git に残した写真の記録は減らないので、**写真が少ないうちに始める**。本物の無料プランで、写真130枚（37MB）で1回試した（2026年12月）。クレジットカードは未登録で、PayPal は登録してあるアカウントだった。支払い方法を何も登録していない場合は、まだ確かめていない。
+
+```
+python -m blogkit.artifacts photos
+git add -A
+git commit -m "Keep photos in KV"
+```
+
+- 初めて動かすと、KV に置き場所（`<名前>-photos`）を作り、`posts/`・`pages/`・`static/` の写真（jpg・png・webp・gif）を入れ、git から外す。git には、どの写真を使うかの控え `photos.json` だけが入る。写真のファイルは手元の同じ場所に残り、記事の書き方も変わらない。
+- そのあとは、写真を足す・替える・消すたびに `photos` を動かし、`photos.json` をコミットする。忘れると、`save` と `publish` が止まって知らせる。
+- 公開するとき（Workers Builds の中）は、KV から写真を取り出し、ページと一緒に置く。読む人は KV を使わないので、見られた回数では減らない。公開1回で写真の枚数だけ読み取りを数える（無料は1日10万回）。ページが出てから写真が全部そろうまで、少し遅れることがある（試したときは20秒ほど）。入れるほうは1日1,000枚まで。残りは次の日に、もう一度 `photos` を動かす。
+- KV の写真は、上書きも削除もしない。`git revert` で前に戻せば、写真も前のものに戻る。消した写真も、1GB に数える。KV の画面で写真や置き場所を消すと、公開できなくなる。
+- `git bundle` の控えに、写真は入らない。写真のファイルも一緒に写しておく。
+- ログインには KV の許可も要る。前からログインしているなら `npx wrangler login` をもう一度動かす。`CLOUDFLARE_API_TOKEN` を使うなら、Workers KV Storage の Edit の権限も付ける。Workers Builds の鍵には、画面でつないだときに初めから付いている。
+- 動画や PDF は対象にしない。写真は1枚18MBまで。
+
 別のパソコンやAIで続けるとき：このスキルの `assets/site/` で、`python -m pip install -r requirements.txt` のあと `python -m blogkit.artifacts clone <名前> <写す場所>` を動かす。スキルがなければ、次でも同じ（鍵は10分で切れる）。
 
 ```
@@ -93,9 +111,11 @@ npx wrangler@4.177.0 artifacts repos issue-token <名前> --namespace default --
 git -c http.extraHeader="Authorization: Bearer <鍵>" clone <remote の住所>
 ```
 
+写真を KV に置いているブログでは、写した先で `python blog.py preview` を動かすと、写真もそろう。
+
 GitHub で運営しているブログを移すとき：0.7.0 までに作ったブログには `blogkit/artifacts.py` がないので、先に `references/ja/update-and-restore.md` の「仕組みを新しくする」を、いつもの公開まで済ませる。0.5.1 までに作ったブログは、仕組みを新しくしても `wrangler.jsonc` は変わらないので、「鍵を作らずにつなぐ」の2の行も足して、一緒に公開する。ないと、つないだあとの公開が失敗する。次に、スキルの `assets/hosting/cloudflare-artifacts/` の `AGENTS.ja.md` を、ブログの `AGENTS.md` の「このブログの決まり」の前に写す。Cloudflare の画面で GitHub とのつながりを切り、`BLOG_DEPLOY` を `off` にしてから、`git remote rename origin github` のあと、上の4に進む。最後の6では、新しく作らず、今ある Worker の Settings → Builds で置き場所をつなぐ。両方から公開しない。GitHub 側は、しばらく消さずに残す。
 
-出典：[Artifacts](https://developers.cloudflare.com/artifacts/)、[Workers Builds とつなぐ](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/)、[料金と無料の量](https://developers.cloudflare.com/artifacts/platform/pricing/)、[上限](https://developers.cloudflare.com/artifacts/platform/limits/)
+出典：[Artifacts](https://developers.cloudflare.com/artifacts/)、[Workers Builds とつなぐ](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/)、[料金と無料の量](https://developers.cloudflare.com/artifacts/platform/pricing/)、[上限](https://developers.cloudflare.com/artifacts/platform/limits/)、[KV の上限](https://developers.cloudflare.com/kv/platform/limits/)、[Workers Builds の鍵の権限](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
 ## レンタルサーバー（FTPS、実験的）
 

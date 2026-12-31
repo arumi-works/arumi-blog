@@ -15,6 +15,7 @@ from urllib.parse import unquote
 from .config import BlogError, load_config
 from .content import read
 from .output import build
+from .photos import pull, share
 from .say import say
 
 QUIET = {"_redirects", "_headers", ".htaccess", ".assetsignore", ".nojekyll", "search.json", "sitemap.xml", "feed.xml", "feed/index.html", "feed/.htaccess", "robots.txt"}
@@ -63,11 +64,14 @@ def undated(old: Path, new: Path, live: set[str]) -> list[str]:
 def changes(root: Path, asked: str = "") -> str:
     base = base_of(root, asked)
     cfg = load_config(root)
+    pull(root)
     with tempfile.TemporaryDirectory() as tmp:
         old = Path(tmp) / "old"
         zipfile.ZipFile(io.BytesIO(git(root, "archive", "--format=zip", base))).extractall(old)
         if not (old / "blog.py").is_file():
             raise BlogError([say(f"比べる相手（{asked or 'main'}）に、まだブログがありません", f"There is no blog in {asked or 'main'} yet")])
+        share(root, old)
+        pull(old)
         # 前のものは、前の仕組みで作る。仕組みを新しくしたときの違いも、これでわかる
         made = subprocess.run([sys.executable, "blog.py", "build"], cwd=old, capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
         if made.returncode:

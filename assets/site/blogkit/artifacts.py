@@ -5,6 +5,7 @@
     python -m blogkit.artifacts save                   いまのブランチを預ける（公開はしない） / store the current branch without publishing
     python -m blogkit.artifacts publish                公開したときの違いを見せる（まだ送らない） / show what publishing would change; sends nothing
     python -m blogkit.artifacts publish --ok 1a2b3c4   運営者が了承したコミットを公開する / publish the commit the owner approved
+    python -m blogkit.artifacts photos                 画像を Cloudflare KV に入れる（写真が多いとき） / keep photos in Cloudflare KV, for blogs with many photos
     python -m blogkit.artifacts clone my-blog 写す場所  別のパソコンやAIで続きをする / continue on another computer or with another AI
 
 Cloudflare には Wrangler のログイン（または CLOUDFLARE_API_TOKEN）で入る。git に渡す鍵は、動かすたびに10分だけのものを作り、どこにも残さない。
@@ -16,16 +17,16 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from . import photos
 from .config import BlogError
 from .say import say, use_blog
+from .wrangler import run
 
 ROOT = Path(__file__).resolve().parent.parent
-WRANGLER = "wrangler@4.177.0"
 NAMESPACE = "default"
 REMOTE = re.compile(r"https://([0-9a-f]{32})\.(?:[\w-]+\.)?artifacts\.cloudflare\.net/git/([\w.-]+)/([\w.-]+?)(?:\.git)?/?")
 KEY_SECONDS = 600
@@ -33,18 +34,9 @@ FREE_MB, WARN_MB = 32, 24                                     # 無料で1つの
 
 
 def wrangler(*args: str, account: str = "") -> dict:
-    npx = shutil.which("npx")
-    if not npx:
-        raise BlogError([say("npx がありません。Node.js を入れてください", "npx was not found. Install Node.js")])
-    env = {**os.environ, "NO_COLOR": "1", **({"CLOUDFLARE_ACCOUNT_ID": account} if account else {})}
-    got = subprocess.run([npx, "--yes", WRANGLER, "artifacts", "repos", *args, "--namespace", NAMESPACE, "--json"], cwd=ROOT, env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if got.returncode:
-        raise BlogError([say("Cloudflare に断られました。ログインがまだなら `npx wrangler login`（ブラウザーを開けない所では `--device` を付ける）を動かしてください。前からログインしているなら、Artifacts の権限を足すために、もう一度ログインが要ることがあります。アカウントがいくつかあるなら、環境変数 CLOUDFLARE_ACCOUNT_ID で選びます：",
-                             "Cloudflare refused. If you are not logged in, run `npx wrangler login` (add `--device` where no browser can open). If you logged in some time ago, you may have to log in again to add the Artifacts permission. If you have several accounts, choose one with the CLOUDFLARE_ACCOUNT_ID environment variable: ")
-                         + (got.stderr + got.stdout).strip()[-1500:]])
+    out = run(ROOT, "artifacts", "repos", *args, "--namespace", NAMESPACE, "--json", account=account)
     try:
-        return json.loads(got.stdout[got.stdout.index("{"):])
+        return json.loads(out[out.index("{"):])
     except ValueError:                                        # 中身は出さない。鍵が入っているかもしれない
         raise BlogError([say("Wrangler の返事を読めませんでした", "Could not read the answer from Wrangler")]) from None
 
@@ -114,6 +106,7 @@ def clone(name: str, dest: Path) -> str:
         raise BlogError([say(f"{dest} は空ではありません。何もしていません", f"{dest} is not empty. Nothing was done")])
     remote = wrangler("get", name)["remote"]
     git("clone", "-q", remote, str(dest), env=with_key(remote, "read"))
+    photos.pull(dest)
     return say(f"{dest} に写しました。そこの AGENTS.md を読んで続けてください", f"Copied to {dest}. Continue there, starting with AGENTS.md")
 
 
@@ -124,7 +117,14 @@ def room() -> list[str]:
     if mb < WARN_MB:
         return []
     return [say(f"原稿と写真の記録が約{mb:.0f}MBあります。無料プランで置けるのは、1つのブログで{FREE_MB}MBまでです（消した写真も、記録に残る分は数えます）",
-                f"The history of posts and photos is about {mb:.0f} MB. The free plan holds up to {FREE_MB} MB per blog (deleted photos still count while they are in the history)")]
+                f"The history of posts and photos is about {mb:.0f} MB. The free plan holds up to {FREE_MB} MB per blog (deleted photos still count while they are in the history)")
+            + ("" if (ROOT / photos.LIST).exists() else say("。これから足す写真は、`python -m blogkit.artifacts photos` で Cloudflare KV に置けます", ". New photos can go to Cloudflare KV with `python -m blogkit.artifacts photos`"))]
+
+
+def in_step() -> None:
+    """画像と控えがそろっているか。そろっていなければ止まる。"""
+    photos.pull(ROOT)
+    photos.check(ROOT)
 
 
 def save() -> str:
@@ -132,6 +132,7 @@ def save() -> str:
     if branch in ("", "main"):
         raise BlogError([say("main に送ると公開されます。`git switch -c 名前` で別のブランチを作ってから save を、公開するなら publish を使ってください",
                              "Sending main publishes the blog. Make another branch with `git switch -c name` before save, or use publish to publish")])
+    in_step()
     git("push", "-q", "origin", f"HEAD:refs/heads/{branch}", env=with_key(origin(), "write"))
     return "\n".join([say(f"{branch} を預けました。公開はしていません", f"Stored {branch}. Nothing was published"), *room()])
 
@@ -145,6 +146,7 @@ def publish(ok: str = "") -> str:
     if not has("HEAD"):
         raise BlogError([say("まだコミットがありません", "There are no commits yet")])
     clean()
+    in_step()
     fetch()
     head = git("rev-parse", "HEAD")
     first = not has("origin/main")
@@ -165,6 +167,14 @@ def publish(ok: str = "") -> str:
                           "Sent to main. If Workers Builds is connected, it goes live in a minute or two. Open the site and check"), *room()])
 
 
+def keep_photos(restore: bool = False) -> str:
+    if restore:
+        n = photos.pull(ROOT, restore=True)
+        return say(f"画像を{n}枚、KV から取り出しました", f"Took {n} photo(s) out of KV")
+    account, name = parts(origin())
+    return photos.push(ROOT, account, f"{name}-photos")
+
+
 def main() -> int:
     use_blog(ROOT)
     ap = argparse.ArgumentParser(prog="python -m blogkit.artifacts", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -173,12 +183,14 @@ def main() -> int:
     sub.add_parser("fetch")
     sub.add_parser("save")
     sub.add_parser("publish").add_argument("--ok", default="", metavar="COMMIT")
+    p = sub.add_parser("photos")
+    p.add_argument("--restore", action="store_true")
     c = sub.add_parser("clone")
     c.add_argument("name")
     c.add_argument("dest", type=Path)
     args = ap.parse_args()
     try:
-        done = {"create": lambda: create(args.name), "fetch": fetch, "save": save, "publish": lambda: publish(args.ok),
+        done = {"create": lambda: create(args.name), "fetch": fetch, "save": save, "publish": lambda: publish(args.ok), "photos": lambda: keep_photos(args.restore),
                 "clone": lambda: clone(args.name, args.dest.expanduser().resolve())}[args.cmd]()
     except BlogError as err:
         print(*err.problems, sep="\n", file=sys.stderr)
