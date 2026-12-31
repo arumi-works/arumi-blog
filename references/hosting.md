@@ -54,7 +54,7 @@ Sources: [static assets](https://developers.cloudflare.com/workers/static-assets
 
 ## Without GitHub (Cloudflare Artifacts, experimental)
 
-The source and its history are kept on Cloudflare too. Artifacts is storage on Cloudflare that works with git. All you need is a Cloudflare account: no GitHub account and no PRs to merge. **This has not been tried from start to finish on the real Cloudflare yet.** Wrangler also marks its Artifacts commands as open beta. If in doubt, use GitHub as described above.
+The source and its history are kept on Cloudflare too. Artifacts is storage on Cloudflare that works with git. All you need is a Cloudflare account: no GitHub account and no PRs to merge. One sample blog was run from start to finish on the real Cloudflare with `workers.dev` (December 2026). There is no long-running example yet. Wrangler also marks its Artifacts commands as open beta. If in doubt, use GitHub as described above.
 
 It does not suit:
 
@@ -69,8 +69,8 @@ To start:
 3. Do "Check the name" (in the Cloudflare section above), set `url` in `blog.yaml` to the public URL, and commit.
 4. Make the repository with `python -m blogkit.artifacts create <name>`.
 5. Run `python -m blogkit.artifacts publish` and show the result to the user together with the local pages. Once they agree, run `publish --ok <number>` with the number shown. At this point the blog is only stored, not yet public.
-6. On [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages), the user chooses "Create application" → "Continue with Artifacts" and picks the repository in `default`. The name must match `name` in `wrangler.jsonc`, and the Deploy command stays `npx wrangler deploy`. **Connecting publishes the blog right away.** After that, follow step 6 of "Connect without making a key" above. Do not use previews for branches.
-7. Open the home page, a post, search, a URL that does not exist (404), `/feed.xml`, and `/sitemap.xml` to check them.
+6. On [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages), the user presses "Create application", chooses Artifacts ("Continue with Artifacts"), and picks the repository in `default`. If Artifacts is not in the menu, open the item for Git repositories. Leave Build command empty. The name must match `name` in `wrangler.jsonc`, and the Deploy command stays `npx wrangler deploy`. **Connecting publishes the blog right away.** After that, follow step 6 of "Connect without making a key" above. Do not use previews for branches.
+7. Open the home page, a post, search, a URL that does not exist (404), `/feed.xml`, and `/sitemap.xml` to check them. After a post is removed, its URL may still open for a minute or two, even when the other pages have changed.
 
 Day to day:
 

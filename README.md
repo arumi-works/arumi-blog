@@ -92,7 +92,8 @@ Requires Python 3.11.5 or later.
 - Handing over to another AI, with one blog on GitHub Pages (December 30, 2026, v0.5.0): Google Antigravity on its free plan took over a blog made by Claude, updated the program, and added a post. GitHub Copilot on its free plan then took over, revised that post, and opened a PR. No AI was given the earlier conversations. No URLs changed, and the writing style the previous AI had recorded was kept
   - Copilot did not set the time of the revision (`updated`). From v0.5.1, running `changes` before publishing points this out
   - This was one try with one blog. A person connected the AIs to GitHub and merged the PRs
-- Locally only (experimental): uploading to shared hosting, and keeping the source on Cloudflare Artifacts (tried with Cloudflare's local simulator)
+- Running without GitHub (the source on Cloudflare Artifacts), on the real Cloudflare (December 31, 2026, v0.8.0): a sample blog was published, a new post appeared in about 50 seconds, the work was continued from a second copy, and a change was undone. This was one try with one blog, so it stays experimental. Not yet tried with a custom domain or by moving a blog that runs on GitHub
+- Locally only (experimental): uploading to shared hosting
 
 For anything experimental, make a backup and try it somewhere safe first.
 

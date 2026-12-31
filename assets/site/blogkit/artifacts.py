@@ -161,8 +161,8 @@ def publish(ok: str = "") -> str:
         return "\n".join([str(made), shown, *room(), say(f"まだ送っていません。運営者に見せて、了承が取れたら：python -m blogkit.artifacts publish --ok {head[:7]}",
                                                          f"Nothing was sent. Show this to the owner, and once they approve: python -m blogkit.artifacts publish --ok {head[:7]}")])
     git("push", "-q", "origin", f"{head}:refs/heads/main", env=with_key(remote, "write"))
-    return "\n".join([say("main に送りました。Workers Builds につないであれば、1分ほどで公開されます。公開先を開いて確かめてください",
-                          "Sent to main. If Workers Builds is connected, it goes live in about a minute. Open the site and check"), *room()])
+    return "\n".join([say("main に送りました。Workers Builds につないであれば、1〜2分で公開されます。公開先を開いて確かめてください",
+                          "Sent to main. If Workers Builds is connected, it goes live in a minute or two. Open the site and check"), *room()])
 
 
 def main() -> int:

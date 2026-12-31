@@ -54,7 +54,7 @@ Cloudflare の画面で GitHub のリポジトリを選ぶと、`main` が変わ
 
 ## GitHub を使わない（Cloudflare Artifacts、実験的）
 
-原稿と変更の記録も Cloudflare に置く。Artifacts は、git で出し入れできる Cloudflare の置き場所。要るのは Cloudflare のアカウントだけで、GitHub の登録も、PRのマージもない。**本物の Cloudflare では、まだ通しで試していない。** Wrangler でも Artifacts の命令は試験公開（open beta）の扱い。迷ったら、上の GitHub を使う形にする。
+原稿と変更の記録も Cloudflare に置く。Artifacts は、git で出し入れできる Cloudflare の置き場所。要るのは Cloudflare のアカウントだけで、GitHub の登録も、PRのマージもない。見本のブログ1つを、本物の Cloudflare と `workers.dev` で通しで試した（2026年12月）。長く使った例はまだない。Wrangler でも Artifacts の命令は試験公開（open beta）の扱い。迷ったら、上の GitHub を使う形にする。
 
 向かないとき：
 
@@ -69,8 +69,8 @@ Cloudflare の画面で GitHub のリポジトリを選ぶと、`main` が変わ
 3. 「名前を確かめる」（上の Cloudflare の節）をし、`blog.yaml` の `url` を本番のURLにして、コミットする。
 4. `python -m blogkit.artifacts create <名前>` で置き場所を作る。
 5. `python -m blogkit.artifacts publish` を動かし、手元の画面と一緒に利用者に見せる。了承が取れたら、出た番号を付けて `publish --ok <番号>` を動かす。この時点では、置き場所に入るだけで、まだ公開されない。
-6. 利用者が、[Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の「Create application」→「Continue with Artifacts」で、`default` の中の置き場所を選ぶ。名前は `wrangler.jsonc` の `name` と同じに、Deploy command は `npx wrangler deploy` のままにする。**つなぐと、その場で公開される。** そのあとは、上の「鍵を作らずにつなぐ」の6と同じ。ブランチごとのプレビューは使わない。
-7. トップ・記事・検索・ないURL（404）・`/feed.xml`・`/sitemap.xml` を開いて確かめる。
+6. 利用者が、[Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の「アプリケーションを作成する」（Create application）で、Artifacts（Continue with Artifacts）を選び、`default` の中の置き場所を選ぶ。メニューに Artifacts が見えないときは、「Git リポジトリから」を開く。Build command は空のまま、名前は `wrangler.jsonc` の `name` と同じに、Deploy command は `npx wrangler deploy` のままにする。**つなぐと、その場で公開される。** そのあとは、上の「鍵を作らずにつなぐ」の6と同じ。ブランチごとのプレビューは使わない。
+7. トップ・記事・検索・ないURL（404）・`/feed.xml`・`/sitemap.xml` を開いて確かめる。記事を消したときは、ほかのページが変わったあとも、そのURLが1〜2分ほど開けることがある。
 
 ふだんの流れ：
 
