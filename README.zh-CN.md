@@ -49,6 +49,7 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 | Cloudflare Workers（静态资源，不是 Cloudflare Pages） | 标准 |
 | GitHub Pages | 已验证（GitHub Free 仅限公开仓库） |
 | 通过加密 FTP（FTPS）上传到虚拟主机 | 实验性 |
+| 不使用 GitHub，原稿也存放在 Cloudflare（Cloudflare Artifacts） | 实验性 |
 
 没有评论、会员和购物车功能，也没有管理后台。
 
@@ -93,7 +94,7 @@ python blog.py preview
 - 交接给另一个 AI，使用 GitHub Pages 上的一个博客（2026 年 12 月 30 日，v0.5.0）：Google Antigravity 的免费方案接手了由 Claude 制作的博客，更新了程序并添加了一篇文章。随后 GitHub Copilot 的免费方案接手，修改了那篇文章并创建了 PR。没有把之前的对话交给任何一个 AI。URL 没有变化，前一个 AI 记录下来的文风也得到了保持
   - Copilot 未填写修改时间（`updated`）。从 v0.5.1 起，发布前运行 `changes` 就会提示这一点
   - 这只是用一个博客试了一次。AI 与 GitHub 的连接设置和 PR 的合并由人来做
-- 仅在本地试过（实验性）：上传到虚拟主机
+- 仅在本地试过（实验性）：上传到虚拟主机，以及把原稿存放在 Cloudflare Artifacts（使用 Cloudflare 的本地模拟器）
 
 使用实验性功能之前，请先备份，并在安全的地方试用。
 

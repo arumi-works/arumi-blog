@@ -2,6 +2,8 @@
 
 記事、画像、設定、見た目、仕組みは、全部 GitHub のリポジトリにある。公開するファイルは毎回そこから作り直すので、リポジトリを前に戻せば、ブログも前に戻る。
 
+GitHub ではなく Cloudflare Artifacts に置いているブログでは、下の `git fetch` を `python -m blogkit.artifacts fetch` に、PRとマージを `python -m blogkit.artifacts publish` に読み替える。「Revert」のボタンはないので、`git revert` を使う。Cloudflare の「Rollback」で戻るのは公開中のページだけで、原稿は戻らない。控えは、`fetch` のあとでブログのフォルダから `git bundle create` で取り、Cloudflare の外に置く。
+
 ## 公開する前に、違いを見る
 
 ```

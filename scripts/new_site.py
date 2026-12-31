@@ -26,7 +26,7 @@ from blogkit.say import listing, say, use, use_blog  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 STARTERS = {"ja": "", "en": "en", "zh-CN": "en"}              # 選べる言語と、見本と設定に使う assets/site-<言語>/。空は assets/site/ のまま
-HOSTS = ("cloudflare", "ftp", "github-pages", "none")
+HOSTS = ("cloudflare", "cloudflare-artifacts", "ftp", "github-pages", "none")
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "dist", "preview", ".build-*")
 GUIDE = "blogkit/guide"                                       # 手順書の写し。スキルを持たないAIに引き継いでも、ブログの中だけで読めるように
 PROGRAM = ("blogkit", "blog.py", "requirements.txt")          # --upgrade で入れ替えるもの
@@ -200,12 +200,18 @@ def main() -> None:
     fill(dest / "blog.yaml", values)
     if args.host != "none":
         source = ASSETS / "hosting" / args.host
-        flows = dest / ".github" / "workflows"
-        flows.mkdir(parents=True)
-        shutil.copyfile(source / "deploy.yml", flows / "deploy.yml")
-        shutil.copyfile(ASSETS / "hosting" / "dependabot.yml", flows.parent / "dependabot.yml")
-        if args.host == "cloudflare":
-            shutil.copyfile(source / "wrangler.jsonc", dest / "wrangler.jsonc")
+        if args.host == "cloudflare-artifacts":                     # GitHub を使わないので、.github/ は入れず、AGENTS.md で読み替えを伝える
+            agents, own = dest / "AGENTS.md", say("## このブログの決まり", "## Decisions for this blog")
+            text = agents.read_text(encoding="utf-8")
+            assert own in text
+            agents.write_text(text.replace(own, (source / say("AGENTS.ja.md", "AGENTS.en.md")).read_text(encoding="utf-8") + own), encoding="utf-8")
+        else:
+            flows = dest / ".github" / "workflows"
+            flows.mkdir(parents=True)
+            shutil.copyfile(source / "deploy.yml", flows / "deploy.yml")
+            shutil.copyfile(ASSETS / "hosting" / "dependabot.yml", flows.parent / "dependabot.yml")
+        if args.host.startswith("cloudflare"):
+            shutil.copyfile(ASSETS / "hosting" / "cloudflare" / "wrangler.jsonc", dest / "wrangler.jsonc")
             fill(dest / "wrangler.jsonc", values)
             print(say(f"Cloudflare での名前（Worker）は {slug} です。同じ名前の Worker がもうあると、公開したときに上書きされます", f"The name on Cloudflare (Worker) is {slug}. If a Worker with this name already exists, publishing will overwrite it"))
     print(say(f"{dest} に作りました。次に動かすもの：", f"Created {dest}. Run next:") + f"\n  cd {dest}\n  python -m pip install -r requirements.txt\n  python blog.py preview")

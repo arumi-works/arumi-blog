@@ -49,6 +49,7 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 | Cloudflare Workers（静的アセット。Pages ではありません） | 標準 |
 | GitHub Pages | 確認済み（GitHub Free では公開リポジトリだけ） |
 | レンタルサーバー（暗号化したFTP） | 実験的 |
+| GitHub を使わず、原稿も Cloudflare に置く（Cloudflare Artifacts） | 実験的 |
 
 ## 言語
 
@@ -89,7 +90,7 @@ Python 3.11.5 以上が要ります。
 - 別のAIへの引き継ぎを、GitHub Pages のブログ1つで試した（2026年12月30日、v0.5.0）：Claude が作ったブログを、Google Antigravity の無料プランが引き継いで、仕組みの更新と記事の追加をした。その記事を、GitHub Copilot の無料プランが引き継いで直し、PRを作った。どのAIにも前の会話は渡していない。URLは変わらず、前のAIが残した文体の決まりも守られた
   - Copilot は、直した日時（`updated`）を書き忘れた。v0.5.1 で、公開前に `changes` を動かすと気づけるようにした
   - 1つのブログで1回試しただけ。AIとGitHubの接続の設定と、PRのマージは人がした
-- 手元でだけ試した（実験的）：レンタルサーバーへの送信
+- 手元でだけ試した（実験的）：レンタルサーバーへの送信、Cloudflare Artifacts に原稿を置く形（Cloudflare の開発用の模擬サーバーで試した）
 
 実験的なものは、控えを取り、試しの場所で確かめてから使ってください。
 

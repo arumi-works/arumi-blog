@@ -1,6 +1,6 @@
 # 公開する
 
-どれも、GitHub の `main` に入ると公開される。`.github/workflows/deploy.yml` は、`--host` で選んだものが入っている。別の公開先に変えるときは、スキルの `assets/hosting/<公開先>/` の `deploy.yml` を `.github/workflows/` に写し、`blog.yaml` の `url` を直す。Cloudflare なら `wrangler.jsonc` もブログのいちばん上のフォルダに写し、`__SLUG__` を公開するときの名前（英小文字・数字・ハイフン）に、`__TODAY__` を今日の日付（`2026-01-31` の形）に書き換える。残っていると公開に失敗する。
+GitHub を使わず、Cloudflare だけで運営するなら、下の「GitHub を使わない（Cloudflare Artifacts、実験的）」だけを読む。ほかはどれも、GitHub の `main` に入ると公開される。`.github/workflows/deploy.yml` は、`--host` で選んだものが入っている。別の公開先に変えるときは、スキルの `assets/hosting/<公開先>/` の `deploy.yml` を `.github/workflows/` に写し、`blog.yaml` の `url` を直す。Cloudflare なら `wrangler.jsonc` もブログのいちばん上のフォルダに写し、`__SLUG__` を公開するときの名前（英小文字・数字・ハイフン）に、`__TODAY__` を今日の日付（`2026-01-31` の形）に書き換える。残っていると公開に失敗する。
 
 共通の準備：
 
@@ -51,6 +51,51 @@ Cloudflare の画面で GitHub のリポジトリを選ぶと、`main` が変わ
 - 無料では、作る時間は月3,000分、1回20分まで。
 
 出典：[静的アセット](https://developers.cloudflare.com/workers/static-assets/)、[GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)、[トークンの権限](https://developers.cloudflare.com/fundamentals/api/reference/template/)、[上限](https://developers.cloudflare.com/workers/platform/limits/)、[Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)、[Deploy Hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)、[Workers Builds の上限](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
+
+## GitHub を使わない（Cloudflare Artifacts、実験的）
+
+原稿と変更の記録も Cloudflare に置く。Artifacts は、git で出し入れできる Cloudflare の置き場所。要るのは Cloudflare のアカウントだけで、GitHub の登録も、PRのマージもない。**本物の Cloudflare では、まだ通しで試していない。** Wrangler でも Artifacts の命令は試験公開（open beta）の扱い。迷ったら、上の GitHub を使う形にする。
+
+向かないとき：
+
+- 写真が多いブログ。無料プランでは、1つの置き場所に32MBまで、全部で100MBまで。消した写真も、記録に残る分は数える。
+- 使うAIが、手元で命令を動かせないとき。`git`・`npx`（Node.js）・Python が要る。GitHub としかつながらないAIでは使えない。
+- 日時を指定した公開。時刻を過ぎたあとで、次に `main` が変わったときに出る。
+
+始め方：
+
+1. `new_site.py` に `--host cloudflare-artifacts` を付けて作る。`.github/` は入らず、`AGENTS.md` にこの形の決まりが入る。
+2. 利用者が `npx wrangler login` で Cloudflare にログインする（ブラウザーを開けない所では `--device` を付ける）。ログインの代わりに、Artifacts の Edit の権限を付けた `CLOUDFLARE_API_TOKEN` を環境変数で渡してもよい。どのアカウントを使うかを先に確かめる。いくつかあるときは、環境変数 `CLOUDFLARE_ACCOUNT_ID` で選ぶ。
+3. 「名前を確かめる」（上の Cloudflare の節）をし、`blog.yaml` の `url` を本番のURLにして、コミットする。
+4. `python -m blogkit.artifacts create <名前>` で置き場所を作る。
+5. `python -m blogkit.artifacts publish` を動かし、手元の画面と一緒に利用者に見せる。了承が取れたら、出た番号を付けて `publish --ok <番号>` を動かす。この時点では、置き場所に入るだけで、まだ公開されない。
+6. 利用者が、[Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) の「Create application」→「Continue with Artifacts」で、`default` の中の置き場所を選ぶ。名前は `wrangler.jsonc` の `name` と同じに、Deploy command は `npx wrangler deploy` のままにする。**つなぐと、その場で公開される。** そのあとは、上の「鍵を作らずにつなぐ」の6と同じ。ブランチごとのプレビューは使わない。
+7. トップ・記事・検索・ないURL（404）・`/feed.xml`・`/sitemap.xml` を開いて確かめる。
+
+ふだんの流れ：
+
+```
+python -m blogkit.artifacts fetch
+git switch -c new-post origin/main
+（書く・直す・コミットする）
+python -m blogkit.artifacts save             途中のものを預ける。公開はしない
+python -m blogkit.artifacts publish          違いを見せる。まだ送らない
+python -m blogkit.artifacts publish --ok 1a2b3c4
+```
+
+`publish --ok` がマージの代わりになる。了承のあとで中身が変わっていたら、送らずに止まる。**`--ok` は、利用者が違いと画面を見て、公開してよいと言ったあとでだけ付ける。** GitHub と違って、AIが了承なしに `main` へ送るのを止めるボタンはない。
+
+別のパソコンやAIで続けるとき：このスキルの `assets/site/` で、`python -m pip install -r requirements.txt` のあと `python -m blogkit.artifacts clone <名前> <写す場所>` を動かす。スキルがなければ、次でも同じ（鍵は10分で切れる）。
+
+```
+npx wrangler@4.177.0 artifacts repos get <名前> --namespace default
+npx wrangler@4.177.0 artifacts repos issue-token <名前> --namespace default --scope read --ttl 600
+git -c http.extraHeader="Authorization: Bearer <鍵>" clone <remote の住所>
+```
+
+GitHub で運営しているブログを移すとき：スキルの `assets/hosting/cloudflare-artifacts/` の `AGENTS.ja.md` を、ブログの `AGENTS.md` の「このブログの決まり」の前に写す。Cloudflare の画面で GitHub とのつながりを切り、`BLOG_DEPLOY` を `off` にしてから、`git remote rename origin github` のあと、上の4に進む。最後の6では、新しく作らず、今ある Worker の Settings → Builds で置き場所をつなぐ。両方から公開しない。GitHub 側は、しばらく消さずに残す。
+
+出典：[Artifacts](https://developers.cloudflare.com/artifacts/)、[Workers Builds とつなぐ](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/)、[料金と無料の量](https://developers.cloudflare.com/artifacts/platform/pricing/)、[上限](https://developers.cloudflare.com/artifacts/platform/limits/)
 
 ## レンタルサーバー（FTPS、実験的）
 

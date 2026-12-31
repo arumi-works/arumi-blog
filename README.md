@@ -49,6 +49,7 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 | Cloudflare Workers (static assets, not Cloudflare Pages) | Standard |
 | GitHub Pages | Tested (public repositories only on GitHub Free) |
 | Shared hosting over encrypted FTP (FTPS) | Experimental |
+| Without GitHub, with the source on Cloudflare too (Cloudflare Artifacts) | Experimental |
 
 There are no comments, memberships, or shopping carts, and no admin screen.
 
@@ -91,7 +92,7 @@ Requires Python 3.11.5 or later.
 - Handing over to another AI, with one blog on GitHub Pages (December 30, 2026, v0.5.0): Google Antigravity on its free plan took over a blog made by Claude, updated the program, and added a post. GitHub Copilot on its free plan then took over, revised that post, and opened a PR. No AI was given the earlier conversations. No URLs changed, and the writing style the previous AI had recorded was kept
   - Copilot did not set the time of the revision (`updated`). From v0.5.1, running `changes` before publishing points this out
   - This was one try with one blog. A person connected the AIs to GitHub and merged the PRs
-- Locally only (experimental): uploading to shared hosting
+- Locally only (experimental): uploading to shared hosting, and keeping the source on Cloudflare Artifacts (tried with Cloudflare's local simulator)
 
 For anything experimental, make a backup and try it somewhere safe first.
 
