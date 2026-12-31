@@ -6,7 +6,9 @@ AIに頼んで、WordPressを使わないブログを作り、GitHubから公開
 
 [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare) に掲載されています。
 
-**試してくれる人を2〜3人探しています。** [使い方](#使い方)を見てブログを1つ作り、つまずいた所を[「試した感想を送る」のフォーム](https://github.com/arumi-works/arumi-blog/issues/new/choose)で教えてください。途中でやめた場合も、エンジニアでない人も歓迎です。書いた内容は公開されるので、トークンやパスワード、メールアドレスは書かないでください。
+**試してくれる人を2〜3人探しています。** [はじめての人向けの手引き](docs/getting-started.ja.md)を見てブログを1つ作り、つまずいた所を[「試した感想を送る」のフォーム](https://github.com/arumi-works/arumi-blog/issues/new/choose)で教えてください。途中でやめた場合も、エンジニアでない人も歓迎です。書いた内容は公開されるので、トークンやパスワード、メールアドレスは書かないでください。
+
+**はじめての人へ**：アカウントの用意から、AIへの頼み方、公開、記事の足し方までを、[はじめての人向けの手引き](docs/getting-started.ja.md)に順番どおりに書きました。ブラウザーだけで進められます。
 
 [**見本のブログを見る**](https://arumi-blog-demo.arumi-contact.workers.dev/)
 
@@ -60,6 +62,8 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 ほかの言語で書くときは、`theme/strings.en.yaml` を写して訳します。プログラムのメッセージは英語で出ます。
 
 ## 使い方
+
+エンジニアでない人は、[はじめての人向けの手引き](docs/getting-started.ja.md)から始めてください。
 
 上の1行で入れてから、AIに頼みます（Claude Code のほかでは、そのAIのスキル置き場にこのフォルダを置きます）。
 
