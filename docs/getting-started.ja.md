@@ -37,7 +37,7 @@ AIがしたことは、すぐには公開されません。AIは「変更の提�
 4. **「Add README」をオンにします。** 忘れると、あとで提案を取り込めなくなります。
 5. 「Create repository」を押します。
 
-![GitHub の新しいリポジトリの画面。名前を入れ、Private を選び、Add README をオンにして、Create repository を押す](guide-ja/github-new.png)
+![GitHub の新しいリポジトリの画面。名前を入れ、Private を選び、Add README をオンにして、Create repository を押す](guide/github-new.png)
 
 ### ブログのURLを決める（Cloudflare）
 
@@ -52,7 +52,7 @@ AIがしたことは、すぐには公開されません。AIは「変更の提�
 3. 「Add Resource」→「GitHub」と進みます。初めてのときは「Connect GitHub」で GitHub とつなぎます。許可する範囲を選べるときは、さっき作ったリポジトリだけにします。
 4. そのリポジトリにチェックを付けて「Add」を押し、プロジェクトを作ります。
 
-![Antigravity のプロジェクトを作る画面。Add Resource から GitHub を選び、リポジトリにチェックを付けて Add を押す](guide-ja/antigravity.png)
+![Antigravity のプロジェクトを作る画面。Add Resource から GitHub を選び、リポジトリにチェックを付けて Add を押す](guide/antigravity.png)
 
 画面の言葉は、変わることがあります。
 
@@ -93,7 +93,7 @@ AIが質問してきたら答えます。直したい所は、「題名をもっ
 2. ページの上のほうに、緑の印と「Ready to merge」が出るのを待ちます。自動の検査が通ったしるしです。
 3. その横の「Merge pull request」を押し、確認が出たら「Confirm merge」を押します。
 
-![GitHub の提案の画面。上のほうに Ready to merge と出たら、右の Merge pull request を押す](guide-ja/merge.png)
+![GitHub の提案の画面。上のほうに Ready to merge と出たら、右の Merge pull request を押す](guide/merge.png)
 
 ここではまだ公開されません。
 
@@ -110,7 +110,7 @@ AIが質問してきたら答えます。直したい所は、「題名をもっ
 7. 出てきたURLを開きます。「有効な URL がありません」と出ていたら、「ドメイン」（Domains）で `workers.dev` の「プロダクション」（Production）だけをオンにします。
 8. Settings → Build → Branch control の「Enable Preview Builds」を外します。取り込む前の提案まで、Cloudflare が作ろうとするのを止めるためです。
 
-![Cloudflare の画面。リポジトリを選んで「次へ」を押し、プロジェクト名を確かめて「デプロイ」を押す](guide-ja/cloudflare.png)
+![Cloudflare の画面。リポジトリを選んで「次へ」を押し、プロジェクト名を確かめて「デプロイ」を押す](guide/cloudflare-ja.png)
 
 開いたら、トップ、記事、検索を見てください。スマホでも見ておくと安心です。下は、公開したブログの例です。
 
