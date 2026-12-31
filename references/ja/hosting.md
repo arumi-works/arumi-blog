@@ -93,7 +93,7 @@ npx wrangler@4.177.0 artifacts repos issue-token <名前> --namespace default --
 git -c http.extraHeader="Authorization: Bearer <鍵>" clone <remote の住所>
 ```
 
-GitHub で運営しているブログを移すとき：スキルの `assets/hosting/cloudflare-artifacts/` の `AGENTS.ja.md` を、ブログの `AGENTS.md` の「このブログの決まり」の前に写す。Cloudflare の画面で GitHub とのつながりを切り、`BLOG_DEPLOY` を `off` にしてから、`git remote rename origin github` のあと、上の4に進む。最後の6では、新しく作らず、今ある Worker の Settings → Builds で置き場所をつなぐ。両方から公開しない。GitHub 側は、しばらく消さずに残す。
+GitHub で運営しているブログを移すとき：0.7.0 までに作ったブログには `blogkit/artifacts.py` がないので、先に `references/ja/update-and-restore.md` の「仕組みを新しくする」を、いつもの公開まで済ませる。次に、スキルの `assets/hosting/cloudflare-artifacts/` の `AGENTS.ja.md` を、ブログの `AGENTS.md` の「このブログの決まり」の前に写す。Cloudflare の画面で GitHub とのつながりを切り、`BLOG_DEPLOY` を `off` にしてから、`git remote rename origin github` のあと、上の4に進む。最後の6では、新しく作らず、今ある Worker の Settings → Builds で置き場所をつなぐ。両方から公開しない。GitHub 側は、しばらく消さずに残す。
 
 出典：[Artifacts](https://developers.cloudflare.com/artifacts/)、[Workers Builds とつなぐ](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/)、[料金と無料の量](https://developers.cloudflare.com/artifacts/platform/pricing/)、[上限](https://developers.cloudflare.com/artifacts/platform/limits/)
 

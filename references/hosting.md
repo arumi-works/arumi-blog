@@ -93,7 +93,7 @@ npx wrangler@4.177.0 artifacts repos issue-token <name> --namespace default --sc
 git -c http.extraHeader="Authorization: Bearer <key>" clone <the remote address>
 ```
 
-To move a blog that runs on GitHub: copy `AGENTS.en.md` from `assets/hosting/cloudflare-artifacts/` in this skill into the blog's `AGENTS.md`, before "Decisions for this blog". Disconnect GitHub on the Cloudflare dashboard and set `BLOG_DEPLOY` to `off`. Then run `git remote rename origin github` and go on from step 4 above. In step 6, do not create a new application: connect the repository under Settings → Builds of the existing Worker. Do not publish from both. Keep the GitHub repository for a while.
+To move a blog that runs on GitHub: a blog made with 0.7.0 or earlier has no `blogkit/artifacts.py`, so first do "Update the program" in `references/update-and-restore.md` and publish that as usual. Next, copy `AGENTS.en.md` from `assets/hosting/cloudflare-artifacts/` in this skill into the blog's `AGENTS.md`, before "Decisions for this blog". Disconnect GitHub on the Cloudflare dashboard and set `BLOG_DEPLOY` to `off`. Then run `git remote rename origin github` and go on from step 4 above. In step 6, do not create a new application: connect the repository under Settings → Builds of the existing Worker. Do not publish from both. Keep the GitHub repository for a while.
 
 Sources: [Artifacts](https://developers.cloudflare.com/artifacts/), [connecting to Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/), [pricing and free allowance](https://developers.cloudflare.com/artifacts/platform/pricing/), [limits](https://developers.cloudflare.com/artifacts/platform/limits/)
 
