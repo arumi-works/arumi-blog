@@ -27,7 +27,7 @@ from blogkit.say import listing, say, use, use_blog  # noqa: E402
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 STARTERS = {"ja": "", "en": "en", "zh-CN": "en"}              # 選べる言語と、見本と設定に使う assets/site-<言語>/。空は assets/site/ のまま
 HOSTS = ("cloudflare", "cloudflare-artifacts", "ftp", "github-pages", "none")
-SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "dist", "preview", ".build-*")
+SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "dist", "preview", ".build-*", ".wrangler", "node_modules")  # .wrangler には、前に使ったアカウントの控えが残る
 GUIDE = "blogkit/guide"                                       # 手順書の写し。スキルを持たないAIに引き継いでも、ブログの中だけで読めるように
 PROGRAM = ("blogkit", "blog.py", "requirements.txt")          # --upgrade で入れ替えるもの
 RECORD = "blogkit/installed.json"                             # 入れたときの版と中身の控え。書き換えに気づくため

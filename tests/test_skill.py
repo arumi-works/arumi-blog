@@ -530,6 +530,18 @@ class BuildTest(SiteCase):
         commit(self.root)
         self.assertIn("posts/preview/index.md", git(self.root, "ls-files"))
 
+    def test_leftovers_of_wrangler_stay_out(self):
+        """スキルのフォルダで動かした Wrangler の控えを写すと、新しいブログが別のアカウントにつながる。"""
+        left = SKILL / "assets/site/.wrangler"
+        if not left.exists():
+            self.addCleanup(left.rmdir)
+            left.mkdir()
+        self.addCleanup((left / "x.json").unlink)
+        (left / "x.json").touch()
+        dest = self.root.parent / "new"
+        self.assertEqual(run("new_site.py", dest, "--name", "x").returncode, 0)
+        self.assertFalse((dest / ".wrangler").exists())
+
     def test_worker_name(self):
         for url, name in (("https://my-blog.someone.workers.dev", "my-blog"), ("https://blog.example.net", "blog-example-net")):
             with tempfile.TemporaryDirectory() as d:
