@@ -1,6 +1,6 @@
 # Publish
 
-With every host, whatever reaches `main` on GitHub is published. `.github/workflows/deploy.yml` holds the setup chosen with `--host`. To change hosts later, copy `deploy.yml` from `assets/hosting/<host>/` in this skill to `.github/workflows/`, and update `url` in `blog.yaml`. For Cloudflare, also copy `wrangler.jsonc` to the top folder of the blog, and replace `__SLUG__` with the name to publish under (lowercase letters, digits, and hyphens) and `__TODAY__` with today's date (like `2026-01-31`). Publishing fails if they are left in.
+To run the blog on Cloudflare alone, without GitHub, read only "Without GitHub (Cloudflare Artifacts, experimental)" below. With every other host, whatever reaches `main` on GitHub is published. `.github/workflows/deploy.yml` holds the setup chosen with `--host`. To change hosts later, copy `deploy.yml` from `assets/hosting/<host>/` in this skill to `.github/workflows/`, and update `url` in `blog.yaml`. For Cloudflare, also copy `wrangler.jsonc` to the top folder of the blog, and replace `__SLUG__` with the name to publish under (lowercase letters, digits, and hyphens) and `__TODAY__` with today's date (like `2026-01-31`). Publishing fails if they are left in.
 
 Steps for every host:
 
@@ -51,6 +51,51 @@ When the user picks the GitHub repository on the Cloudflare dashboard, Cloudflar
 - On the free plan, builds can use 3,000 minutes a month and 20 minutes each.
 
 Sources: [static assets](https://developers.cloudflare.com/workers/static-assets/), [GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [token permissions](https://developers.cloudflare.com/fundamentals/api/reference/template/), [limits](https://developers.cloudflare.com/workers/platform/limits/), [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), [Deploy Hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/), [Workers Builds limits](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
+
+## Without GitHub (Cloudflare Artifacts, experimental)
+
+The source and its history are kept on Cloudflare too. Artifacts is storage on Cloudflare that works with git. All you need is a Cloudflare account: no GitHub account and no PRs to merge. One sample blog was run from start to finish on the real Cloudflare, on the free plan with `workers.dev` (December 2026). There is no long-running example yet. Wrangler also marks its Artifacts commands as open beta. If in doubt, use GitHub as described above.
+
+It does not suit:
+
+- Blogs with many photos. The free plan holds 32 MB per repository and 100 MB in total. Deleted photos still count while they are in the history.
+- AI agents that cannot run commands. It needs `git`, `npx` (Node.js), and Python. An agent that only connects to GitHub cannot use it.
+- Scheduled posts. They appear the next time `main` changes after their time has passed.
+
+To start:
+
+1. Create the blog with `--host cloudflare-artifacts`. It has no `.github/`, and `AGENTS.md` includes the rules for this setup.
+2. The user logs in to Cloudflare with `npx wrangler login` (add `--device` where no browser can open). Instead of logging in, a `CLOUDFLARE_API_TOKEN` with the Artifacts Edit permission can be passed as an environment variable. Check first which account to use. If there are several, choose one with the `CLOUDFLARE_ACCOUNT_ID` environment variable.
+3. Do "Check the name" (in the Cloudflare section above), set `url` in `blog.yaml` to the public URL, and commit.
+4. Make the repository with `python -m blogkit.artifacts create <name>`.
+5. Run `python -m blogkit.artifacts publish` and show the result to the user together with the local pages. Once they agree, run `publish --ok <number>` with the number shown. At this point the blog is only stored, not yet public.
+6. On [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages), the user presses "Create application", opens the item for Git repositories, chooses "Continue with Artifacts", picks the repository in `default`, and presses "Deploy". If the repository has the same name as `name` in `wrangler.jsonc`, no setting needs to change. Otherwise, set the name on that screen to match `name` before pressing it. **Connecting publishes the blog right away.** After that, follow step 6 of "Connect without making a key" above. Do not use previews for branches.
+7. Open the home page, a post, search, a URL that does not exist (404), `/feed.xml`, and `/sitemap.xml` to check them. After a post is removed, its URL may still open for a minute or two, even when the other pages have changed.
+
+Day to day:
+
+```
+python -m blogkit.artifacts fetch
+git switch -c new-post origin/main
+(write, fix, commit)
+python -m blogkit.artifacts save             store unfinished work; does not publish
+python -m blogkit.artifacts publish          show what would change; sends nothing
+python -m blogkit.artifacts publish --ok 1a2b3c4
+```
+
+`publish --ok` takes the place of a merge. If anything changed after the approval, it stops and sends nothing. **Add `--ok` only after the user has seen the changes and the pages and said to publish.** Unlike GitHub, there is no button that keeps an agent from sending to `main` without approval.
+
+To continue on another computer or with another AI, run `python -m pip install -r requirements.txt` and then `python -m blogkit.artifacts clone <name> <folder>` in `assets/site/` of this skill. Without the skill, this does the same (the key expires in 10 minutes):
+
+```
+npx wrangler@4.177.0 artifacts repos get <name> --namespace default
+npx wrangler@4.177.0 artifacts repos issue-token <name> --namespace default --scope read --ttl 600
+git -c http.extraHeader="Authorization: Bearer <key>" clone <the remote address>
+```
+
+To move a blog that runs on GitHub: a blog made with 0.7.0 or earlier has no `blogkit/artifacts.py`, so first do "Update the program" in `references/update-and-restore.md` and publish that as usual. For a blog made with 0.5.1 or earlier, updating the program does not change `wrangler.jsonc`, so also add the lines in step 2 of "Connect without making a key" and publish them together. Without them, publishing fails after you connect. Next, copy `AGENTS.en.md` from `assets/hosting/cloudflare-artifacts/` in this skill into the blog's `AGENTS.md`, before "Decisions for this blog". Disconnect GitHub on the Cloudflare dashboard and set `BLOG_DEPLOY` to `off`. Then run `git remote rename origin github` and go on from step 4 above. In step 6, do not create a new application: connect the repository under Settings → Builds of the existing Worker. Do not publish from both. Keep the GitHub repository for a while.
+
+Sources: [Artifacts](https://developers.cloudflare.com/artifacts/), [connecting to Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/), [pricing and free allowance](https://developers.cloudflare.com/artifacts/platform/pricing/), [limits](https://developers.cloudflare.com/artifacts/platform/limits/)
 
 ## Shared hosting (FTPS, experimental)
 

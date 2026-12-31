@@ -31,7 +31,7 @@ from PIL.PngImagePlugin import PngInfo
 
 SKILL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL / "assets" / "site"))
-from blogkit import VERSION, ftp, say  # noqa: E402
+from blogkit import VERSION, artifacts, ftp, say  # noqa: E402
 from blogkit.changes import changes  # noqa: E402
 from blogkit.cards import render  # noqa: E402
 from blogkit.config import BlogError, load_config  # noqa: E402
@@ -569,6 +569,126 @@ class BuildTest(SiteCase):
 
     def test_existing_folder_is_not_touched(self):
         self.assertNotEqual(run("new_site.py", self.root, "--name", "x").returncode, 0)
+
+
+class ArtifactsTest(SiteCase):
+    """GitHub を使わない形。Cloudflare の代わりに、手元の空の置き場所を使う。"""
+
+    def setUp(self):
+        super().setUp()
+        shutil.rmtree(self.root)
+        made = run("new_site.py", self.root, "--name", "x", "--url", self.url, "--host", "cloudflare-artifacts")
+        self.assertEqual(made.returncode, 0, made.stderr)
+        for f in (self.root / "pages").iterdir():
+            f.write_text(re.sub(r"【要記入[^】]*】", "書きました。", f.read_text(encoding="utf-8")), encoding="utf-8")
+        self.store = self.root.parent / "store.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.store)], check=True)
+        self.address = f"https://{'a' * 32}.artifacts.cloudflare.net/git/default/my-blog.git"
+        self.asked = []
+
+        def wrangler(*args, account=""):
+            self.asked.append((*args, account))
+            return {"plaintext": "art_v2_x_secret?expires=1"} if args[0] == "issue-token" else {"remote": self.address}
+        env = {"GIT_CONFIG_GLOBAL": str(self.root.parent / "gitconfig"), "GIT_CONFIG_NOSYSTEM": "1"}
+        subprocess.run(["git", "config", "--file", env["GIT_CONFIG_GLOBAL"], f"url.{self.store.as_posix()}.insteadOf", self.address], check=True)
+        for p in (mock.patch.object(artifacts, "ROOT", self.root), mock.patch.object(artifacts, "wrangler", wrangler), mock.patch.dict(os.environ, env)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def live(self):
+        got = subprocess.run(["git", "-C", str(self.store), "rev-parse", "--verify", "-q", "main"], capture_output=True, text=True)
+        return got.stdout.strip()
+
+    def refused(self, word, call, *args):
+        before = self.live()
+        with self.assertRaises(BlogError) as got:
+            call(*args)
+        self.assertIn(word, " ".join(got.exception.problems))
+        self.assertEqual(self.live(), before)
+
+    def head(self):
+        return git(self.root, "rev-parse", "HEAD").strip()
+
+    def test_only_what_was_approved_is_published(self):
+        self.refused("create", artifacts.publish)
+        artifacts.create("my-blog")
+        self.refused("もう origin", artifacts.create, "other")
+        commit(self.root)
+        self.assertIn(self.head()[:7], artifacts.publish())
+        self.assertEqual(self.live(), "")                                   # 見せるだけでは送らない
+        artifacts.publish(self.head()[:7])
+        self.assertEqual(self.live(), self.head())
+        self.refused("git switch", artifacts.save)
+        git(self.root, "switch", "-q", "-c", "draft")
+        self.post("second")
+        self.refused("コミットしていない", artifacts.publish, self.head()[:7])
+        commit(self.root)
+        shown = self.head()[:7]
+        self.assertIn("/second/", artifacts.publish())
+        self.post("second", "あとから足した文。")
+        commit(self.root)
+        for wrong in (shown, self.head()[:3]):
+            self.refused("了承されたもの", artifacts.publish, wrong)
+        before = self.live()
+        artifacts.save()
+        self.assertEqual(self.live(), before)
+        self.assertIn("draft", git(self.store, "branch"))
+        artifacts.publish(self.head())
+        self.assertEqual(self.live(), self.head())
+
+    def test_failed_check_and_newer_main_stop(self):
+        artifacts.create("my-blog")
+        commit(self.root)
+        artifacts.publish(self.head())
+        first = self.head()
+        self.post("second", "【要確認：数字】")
+        commit(self.root)
+        self.refused("要確認", artifacts.publish, self.head())
+        self.post("second")
+        commit(self.root)
+        artifacts.publish(self.head())
+        git(self.root, "switch", "-q", "-c", "old", first)
+        self.post("third")
+        commit(self.root)
+        self.refused("git merge origin/main", artifacts.publish, self.head())
+
+    def test_continue_elsewhere(self):
+        artifacts.create("my-blog")
+        commit(self.root)
+        artifacts.publish(self.head())
+        other = self.root.parent / "other"
+        artifacts.clone("my-blog", other)
+        self.assertEqual(git(other, "rev-parse", "HEAD").strip(), self.head())
+        self.refused("空ではありません", artifacts.clone, "my-blog", other)
+
+    def test_keys_are_short_and_stay_out_of_files(self):
+        artifacts.create("my-blog")
+        commit(self.root)
+        artifacts.publish(self.head())
+        self.assertIn(("issue-token", "my-blog", "--scope", "read", "--ttl", "600", "a" * 32), self.asked)
+        self.assertIn(("issue-token", "my-blog", "--scope", "write", "--ttl", "600", "a" * 32), self.asked)
+        for f in self.root.rglob("*"):
+            if f.is_file():
+                self.assertNotIn(b"art_v2_x_secret", f.read_bytes(), f)
+        asked = len(self.asked)
+        for other in ("https://github.com/a/b.git", "https://" + "a" * 32 + ".artifacts.cloudflare.net.example.com/git/default/x.git", "http" + self.address[5:]):
+            with self.assertRaises(BlogError):
+                artifacts.with_key(other, "write")
+        self.assertEqual(len(self.asked), asked)
+
+    def test_no_github(self):
+        self.assertFalse((self.root / ".github").exists())
+        self.assertIn('"name": "blog-example-net"', (self.root / "wrangler.jsonc").read_text(encoding="utf-8"))
+        for language, word in (("ja", "GitHub は使わない"), ("en", "GitHub is not used"), ("zh-CN", "GitHub is not used")):
+            dest = self.root.parent / language
+            self.assertEqual(run("new_site.py", dest, "--name", "x", "--host", "cloudflare-artifacts", "--language", language).returncode, 0)
+            text = (dest / "AGENTS.md").read_text(encoding="utf-8")
+            self.assertIn(word, text)
+            self.assertNotIn("GitHub は使わない" if language != "ja" else "GitHub is not used", text)
+
+    def test_nearly_full(self):
+        with mock.patch.object(artifacts, "git", lambda *a, **k: "count: 1\nsize: 1024\nin-pack: 1\npacks: 1\nsize-pack: 27000\nprune-packable: 0"):
+            self.assertIn("27MB", artifacts.room()[0])
 
 
 class OldUrlTest(SiteCase):
