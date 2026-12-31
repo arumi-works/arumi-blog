@@ -37,6 +37,8 @@ AIがしたことは、すぐには公開されません。AIは「変更の提�
 4. **「Add README」をオンにします。** 忘れると、あとで提案を取り込めなくなります。
 5. 「Create repository」を押します。
 
+![GitHub の新しいリポジトリの画面。名前を入れ、Private を選び、Add README をオンにして、Create repository を押す](guide-ja/github-new.png)
+
 ### ブログのURLを決める（Cloudflare）
 
 1. Cloudflare に登録して、[Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) を開きます。
@@ -46,8 +48,11 @@ AIがしたことは、すぐには公開されません。AIは「変更の提�
 ### AIと GitHub をつなぐ
 
 1. [Antigravity](https://antigravity.google.com) に Google アカウントでログインします。
-2. 左の「Projects」の横のボタンで、新しいプロジェクトを作ります。
-3. 「Add Resource」→「GitHub」→「Connect GitHub」と進み、さっき作ったリポジトリを選びます。許可する範囲を選べるときは、そのリポジトリだけにします。
+2. 左の「Projects」の横にある、フォルダに＋の付いたボタンを押します。
+3. 「Add Resource」→「GitHub」と進みます。初めてのときは「Connect GitHub」で GitHub とつなぎます。許可する範囲を選べるときは、さっき作ったリポジトリだけにします。
+4. そのリポジトリにチェックを付けて「Add」を押し、プロジェクトを作ります。
+
+![Antigravity のプロジェクトを作る画面。Add Resource から GitHub を選び、リポジトリにチェックを付けて Add を押す](guide-ja/antigravity.png)
 
 画面の言葉は、変わることがあります。
 
@@ -92,16 +97,18 @@ AIが質問してきたら答えます。直したい所は、「題名をもっ
 
 ## 3. 公開する
 
-**下の6のボタンを押すと、その場でネットに公開されます。** 名前や連絡先など、出したくないものが入っていないかを先に確かめてください。
+**下の6の「デプロイ」を押すと、その場でネットに公開されます。** 名前や連絡先など、出したくないものが入っていないかを先に確かめてください。
 
 1. Cloudflare の [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) を開きます。
 2. 「アプリケーションを作成する」（Create application）→「GitHub」を選びます。
 3. GitHub の許可の画面では「Only select repositories」を選び、このブログのリポジトリだけにします。
-4. リポジトリを選びます。
-5. 名前が、依頼文に書いた「公開するときの名前」と同じか確かめます。違うと失敗します。ほかの欄は変えません。
-6. 「Save and Deploy」を押し、「デプロイ」（Deployments）のいちばん上が「準備完了」になるまで、1分ほど待ちます。
+4. ブログのリポジトリを選び、「次へ」を押します。
+5. 「プロジェクト名」が、依頼文に書いた「公開するときの名前」と同じか確かめます。違うと失敗します。ほかの欄は変えません。
+6. 「デプロイ」（Save and Deploy）を押します。そのあと、「デプロイ」（Deployments）の一覧のいちばん上が「準備完了」になるまで、1分ほど待ちます。
 7. 出てきたURLを開きます。「有効な URL がありません」と出ていたら、「ドメイン」（Domains）で `workers.dev` の「プロダクション」（Production）だけをオンにします。
 8. Settings → Build → Branch control の「Enable Preview Builds」を外します。取り込む前の提案まで、Cloudflare が作ろうとするのを止めるためです。
+
+![Cloudflare の画面。リポジトリを選んで「次へ」を押し、プロジェクト名を確かめて「デプロイ」を押す](guide-ja/cloudflare.png)
 
 開いたら、トップ、記事、検索を見てください。スマホでも見ておくと安心です。下は、公開したブログの例です。
 
@@ -125,7 +132,7 @@ AGENTS.md に従って、記事を1本足してください。
 
 ### 写真を入れる
 
-1. Antigravity で、プロジェクトの Settings → Resources の「Add Resource」から、写真をアップロードします（1枚8MBまで）。
+1. Antigravity で、プロジェクトの Settings → Resources の「Add Resource」→「Upload Files」で、写真をアップロードします（1枚8MBまで）。
 2. AIに「アップロードした写真を、〇〇の記事の△△の所に入れて」と頼みます。
 
 iPhone の写真（HEIC）は使えないので、先に JPEG に変えておきます。写真を渡せることは Antigravity の公式の説明で確かめましたが、記事に入れる所まではまだ試していません。
@@ -152,6 +159,7 @@ URL は変えないでください。直した所を見せて、私がよいと�
 | --- | --- |
 | 「Add README」を忘れた（AIに頼む前） | リポジトリを開き、「README」のリンクを押して、そのまま「Commit changes」で保存します |
 | 「Add README」を忘れた（AIが送ったあと） | AIの作ったブランチが、ただ1つのブランチになっています。GitHub の Settings → General → Default branch の鉛筆のボタンで、その名前を `main` に変えます。最初の提案は要らなくなりますが、**「3. 公開する」の前に、記事と「このブログについて」のページの中身を必ず確かめてください** |
+| Antigravity の一覧に、リポジトリが出てこない | 一覧の下の「Configure on GitHub」を押し、GitHub の画面でそのリポジトリを許可します |
 | 「Your subdomain」が見つからない | 依頼文のURLを、仮の `https://my-plant-blog.example.net` にして進みます。公開したあと、次の行のとおりに直します。空欄では、検査で止まります |
 | 公開されたURLが、依頼文に書いたものと違う | AIに「公開したURLは https://… でした。blog.yaml の url を直して、PR を作って」と頼み、提案を取り込みます |
 | 「Pull requests」に提案がない | リポジトリのトップで「Compare & pull request」→「Create pull request」を押します |
