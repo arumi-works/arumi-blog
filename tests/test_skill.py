@@ -1054,6 +1054,34 @@ class EnglishTest(SiteCase):
             self.assertEqual(*({x.relative_to(d).as_posix() for x in (d / f).rglob("*.md")} for d in (ja, en)))
 
 
+class ChineseTest(SiteCase):
+    def test_pages_are_in_chinese(self):
+        """zh-CN で作ると、画面の文は中国語、見本とメッセージは英語になり、そのまま組み立てられる。"""
+        self.addCleanup(say.use, "ja")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.root = Path(tmp).resolve() / "blog"
+            made = run("new_site.py", self.root, "--name", "绿叶笔记", "--url", self.url, "--language", "zh-CN", "--timezone", "Asia/Shanghai")
+            self.assertEqual(made.returncode, 0, made.stderr)
+            self.assertNotRegex(made.stdout, JAPANESE)
+            for f in (self.root / "pages").iterdir():
+                f.write_text(re.sub(r"\[FILL IN[^\]]*\]", "已填写。", f.read_text(encoding="utf-8")), encoding="utf-8")
+            self.assertIn("Wrote 3 post(s)", self.build())
+            page = (self.root / "dist/hello/index.html").read_text(encoding="utf-8")
+            for text in ('<html lang="zh-CN">', "阅读约 1 分钟", "搜索文章"):
+                self.assertIn(text, page)
+            for f in (self.root / "dist").rglob("*.html"):
+                self.assertNotRegex(f.read_text(encoding="utf-8"), r"[ぁ-んァ-ヶ]", f)
+
+    def test_page_text_has_the_same_keys(self):
+        """画面の文は、どの言語でも、同じ名前と同じ差し込み（{n} など）がそろっている。"""
+        def shape(value):
+            return {k: shape(v) for k, v in value.items()} if isinstance(value, dict) else sorted(re.findall(r"\{\w+\}", value))
+        first, *others = (shape(yaml.safe_load(f.read_text(encoding="utf-8"))) for f in sorted((SKILL / "assets/site/theme").glob("strings.*.yaml")))
+        self.assertEqual(len(others), 2)
+        for other in others:
+            self.assertEqual(other, first)
+
+
 class TranslationTest(unittest.TestCase):
     def test_every_message_has_both_languages(self):
         """日本語の文は、say() の1つ目か、「日本語 / English」の形か、作業中の印だけ。"""
@@ -1098,6 +1126,17 @@ class SkillFileTest(unittest.TestCase):
         for guide in ("references/hosting.md", "references/ja/hosting.md"):
             text = (SKILL / guide).read_text(encoding="utf-8")
             self.assertEqual({b for b in blanks if b not in text}, set(), guide)
+
+    def test_trial_forms_match(self):
+        """感想の入力フォームは、日本語と中国語で、質問・必須・選択肢の数がそろっている。"""
+        folder = SKILL / ".github" / "ISSUE_TEMPLATE"
+        if not folder.exists():
+            self.skipTest("no .github")
+        ja, zh = (yaml.safe_load((folder / f).read_text(encoding="utf-8")) for f in ("trial-report.yml", "trial-report.zh-CN.yml"))
+        shape = lambda form: [(q["type"], q.get("id"), q.get("validations"), sorted(q["attributes"]), len(q["attributes"].get("options", []))) for q in form["body"]]
+        self.assertEqual(shape(ja), shape(zh))
+        self.assertEqual(set(ja), set(zh))
+        self.assertNotRegex(str(zh), r"[ぁ-んァ-ヶ]")
 
     def test_license_travels_with_the_blog(self):
         self.assertEqual((SKILL / "LICENSE").read_text(), (SKILL / "assets/site/blogkit/LICENSE").read_text())

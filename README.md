@@ -54,7 +54,9 @@ There are no comments, memberships, or shopping carts, and no admin screen.
 
 ## Languages
 
-The blog, its sample posts and settings, the program's messages, and the agent's instructions all come in English and Japanese. Choose with `--language` when you create the blog. Comments inside the program are in Japanese. This README is also available in Simplified Chinese.
+The blog, its sample posts and settings, the program's messages, and the agent's instructions all come in English and Japanese. Choose with `--language` when you create the blog. Comments inside the program are in Japanese.
+
+Simplified Chinese (`zh-CN`) covers the text on the blog's pages, fonts for Chinese, and this README. The sample posts and settings, the messages, and the instructions are then in English.
 
 To blog in another language, copy and translate one file, `theme/strings.en.yaml`. The program's messages are then in English.
 

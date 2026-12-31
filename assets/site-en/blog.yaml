@@ -3,7 +3,7 @@
 name: "__NAME__"
 tagline: "__TAGLINE__"          # shown at the top of the home page and in search results
 url: "__URL__"                  # public address. For GitHub Pages, include the subfolder: https://name.github.io/repository
-language: __LANGUAGE__          # uses the text in theme/strings.<this>.yaml (ja / en)
+language: __LANGUAGE__          # uses the text in theme/strings.<this>.yaml (ja / en / zh-CN)
 timezone: __TIMEZONE__          # dates and times of posts are read in this timezone
 
 author:

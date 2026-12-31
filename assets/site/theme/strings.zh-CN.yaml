@@ -1,0 +1,32 @@
+skip: 跳到正文
+search: 搜索文章
+search_label: 搜索词
+search_button: 搜索
+search_found: "找到 {n} 篇与“{q}”相关的文章。"
+search_none: "没有找到与“{q}”相关的文章，请换个更短的词试试。"
+search_error: 无法加载搜索数据。请检查网络连接后重试。
+search_noscript: 搜索功能需要启用 JavaScript。你也可以按分类浏览文章。
+categories: 分类
+archives: 按月归档
+older: 上一篇
+newer: 下一篇
+older_page: 更早的文章
+newer_page: 较新的文章
+related: 相关文章
+contents: 本文目录
+minutes: "阅读约 {n} 分钟"
+updated: 更新于
+draft: 草稿
+scheduled: 定时发布
+preview: 本地预览，包含草稿。
+not_found: 找不到该页面
+not_found_note: 网址可能已变更或输入有误。
+back_home: 返回首页
+pages: 页面
+empty: 还没有文章。
+product_link: 查看详情
+cards:
+  conclusion: 结论
+  point: 要点
+  note: 补充
+  warning: 注意

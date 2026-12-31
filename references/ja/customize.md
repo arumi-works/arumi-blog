@@ -14,9 +14,9 @@
 | `parts.html` | 記事の一覧、日付とカテゴリー、ページ送り |
 | `head-extra.html` | アクセス解析や確認用のタグ |
 | `site.js` | 検索と、スマホで目次を閉じる動き |
-| `strings.ja.yaml`・`strings.en.yaml` | 画面の文言。別の言葉は、写して訳し、`blog.yaml` の `language` に書く |
+| `strings.ja.yaml`・`strings.en.yaml`・`strings.zh-CN.yaml` | 画面の文言。別の言葉は、写して訳し、`blog.yaml` の `language` に書く |
 
-プログラムのメッセージは、`language` が `ja` なら日本語、ほかの言語なら英語で出る。
+プログラムのメッセージは、`language` が `ja` なら日本語、ほかの言語なら英語で出る。`zh-CN` の書体は、`style.css` の `:root:lang(zh-CN)` で変える。`--upgrade` は `theme/` に何も足さないので、v0.7.0 より前に作ったブログを中国語にするときは、このスキルの `assets/site/theme/` から、`strings.zh-CN.yaml` と、`style.css` の `:lang(zh-CN)` の行を写す。
 
 テンプレートは Jinja2。サイト内のリンクは必ず `{{ "/about/" | url }}`、SNSなどに渡す丸ごとのURLは `| absolute` を通す。直に書くと、下の階層で公開したときに切れる。公開する記事の全部は `all_posts`（新しい順）で使える。カレンダーや連載の一覧に使う。
 

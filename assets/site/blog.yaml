@@ -3,7 +3,7 @@
 name: "__NAME__"
 tagline: "__TAGLINE__"          # トップの見出しと、検索結果に出る短い説明
 url: "__URL__"                  # 公開するURL。GitHub Pages なら https://名前.github.io/リポジトリ のように、下の階層も書く
-language: __LANGUAGE__          # theme/strings.<ここ>.yaml の文言を使う（ja / en）
+language: __LANGUAGE__          # theme/strings.<ここ>.yaml の文言を使う（ja / en / zh-CN）
 timezone: __TIMEZONE__          # 記事の日時は、この地域の時刻として読む
 
 author:

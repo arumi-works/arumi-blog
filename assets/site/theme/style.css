@@ -6,11 +6,15 @@
   --font:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;
   --wide:1120px;--text:700px;--gap:clamp(20px,4vw,48px)
 }
+/* language が zh-CN のブログの書体。漢字を中国語の字形で出す
+   Fonts for blogs in zh-CN, so that characters take their Chinese shapes */
+:root:lang(zh-CN){--font:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",system-ui,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 var(--font);overflow-wrap:anywhere}
 h1,h2,h3,p,ul,ol,figure,table{margin:0;padding:0}
 h1,h2,h3{line-height:1.45;font-feature-settings:"palt";word-break:auto-phrase}
+h1:lang(zh-CN),h2:lang(zh-CN),h3:lang(zh-CN){font-feature-settings:normal}
 ul{list-style:none}img{max-width:100%;height:auto;display:block}
 a{color:inherit;text-underline-offset:4px}
 button,input{font:inherit;color:inherit}

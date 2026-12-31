@@ -6,7 +6,7 @@
 
 已收录于 [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare)。
 
-**诚邀 2～3 位朋友试用。** 请按照[快速开始](#快速开始)搭建一个博客，然后[提交一个 issue](https://github.com/arumi-works/arumi-blog/issues/new/choose)，告诉我们你遇到了哪些问题。即使中途放弃也没关系，也欢迎非工程师参加。issue 是公开的，请不要写入令牌、密码或邮箱地址。
+**诚邀 2～3 位朋友试用。** 请按照[快速开始](#快速开始)搭建一个博客，然后通过[“提交试用反馈”表单](https://github.com/arumi-works/arumi-blog/issues/new/choose)，告诉我们你遇到了哪些问题。即使中途放弃也没关系，也欢迎非工程师参加。issue 是公开的，请不要写入令牌、密码或邮箱地址。
 
 [**查看演示博客**](https://arumi-blog-demo.arumi-contact.workers.dev/)（日语）
 
@@ -56,9 +56,11 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 
 ## 语言
 
-博客界面、示例文章和设置、程序的提示信息，以及给 AI 看的指南，都有英语和日语两种版本。创建博客时用 `--language` 选择。程序内部的注释是日语。中文目前只有这份 README。
+博客界面、示例文章和设置、程序的提示信息，以及给 AI 看的指南，都有英语和日语两种版本。创建博客时用 `--language` 选择。程序内部的注释是日语。
 
-用中文写博客时，请先用英语创建博客，将 `theme/strings.en.yaml` 复制为 `theme/strings.zh-CN.yaml` 并翻译，再将 `blog.yaml` 中的 `language` 改为 `zh-CN`。默认字体优先使用日文字体，请在 `theme/style.css` 中改为中文字体。这些步骤都可以交给 AI 完成。程序的提示信息将以英语显示。
+简体中文（`zh-CN`）目前支持博客界面的文字、中文字体和这份 README。示例文章和设置、提示信息以及指南会使用英语。分类名称、推广声明和 `pages/` 中的页面，可以让 AI 帮你翻译。
+
+用其他语言写博客时，复制并翻译 `theme/strings.en.yaml` 这一个文件即可。程序的提示信息将以英语显示。
 
 ## 快速开始
 
@@ -69,7 +71,7 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 不用 AI 也可以运行：
 
 ```
-python scripts/new_site.py ~/my-blog --name "我的博客" --url https://blog.example.net --language en --timezone Asia/Shanghai
+python scripts/new_site.py ~/my-blog --name "我的博客" --url https://blog.example.net --language zh-CN --timezone Asia/Shanghai
 cd ~/my-blog
 python -m pip install -r requirements.txt
 python blog.py preview
