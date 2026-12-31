@@ -37,7 +37,7 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 - Posts, category and monthly archives, site search, RSS, a sitemap, tables of contents, related posts, and structured data for search engines
 - Drafts and scheduled posts (publishing runs every 6 hours by default, so a post goes out on the first run after its time)
 - Checks before publishing. Leftover work-in-progress markers, broken links within the site, or missing images stop the build, and nothing goes live. Links to other sites are not checked
-- Removes location and other metadata from photos (jpg, png, webp) in the published files. The originals in your repository still contain it, so be careful about who can see the repository
+- Removes location and other metadata from photos (jpg, png, webp, gif, avif) in the published files, and stops if it cannot (heic, tiff, or a damaged file). Videos, PDFs, and SVGs are published as they are. The originals in your repository still contain it, so be careful about who can see the repository
 - Adds a disclosure automatically to pages with a product box (`:::product`) or links to the affiliate domains you list
 - See which URLs would be added, changed, or removed before you publish. Updating the program leaves posts, settings, and the look alone, and can be undone
 - Can be handed over to another AI: the rules and guides for AI agents are kept in the blog's own repository, so work can go on without the earlier conversations
