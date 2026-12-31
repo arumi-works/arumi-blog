@@ -140,10 +140,12 @@ AGENTS.md に従って、記事を1本足してください。
 
 ### 写真を入れる
 
-1. Antigravity で、プロジェクトの Settings → Resources の「Add Resource」→「Upload Files」で、写真をアップロードします（1枚8MBまで）。
-2. AIに「アップロードした写真を、〇〇の記事の△△の所に入れて」と頼みます。
+1. 入力欄の左下の「＋」→「Files」を押し、写真を選びます。
+2. 記事を足す・直すときの依頼文に「添付した写真を、△△の所に入れて」と書き足して、一緒に送ります。
 
-iPhone の写真（HEIC）は使えないので、先に JPEG に変えておきます。写真を渡せることは Antigravity の公式の説明で確かめましたが、記事に入れる所まではまだ試していません。
+![Antigravity の入力欄の「＋」を押した所。いちばん上の Files を選ぶ](guide/antigravity-photo.png)
+
+iPhone の写真（HEIC）は使えないので、先に JPEG に変えておきます。1枚8MBまでです。添付した画像が記事に入ることは、小さな画像1枚で確かめました（2026年12月）。
 
 ### 記事を直す
 
@@ -172,7 +174,7 @@ URL は変えないでください。直した所を見せて、私がよいと�
 | 公開されたURLが、依頼文に書いたものと違う | AIに「公開したURLは https://… でした。blog.yaml の url を直して、PR を作って」と頼み、提案を取り込みます |
 | 「Pull requests」に提案がない | リポジトリのトップで「Compare & pull request」→「Create pull request」を押します |
 | 「Revert」が押せない | AIに、提案のURLを付けて「この PR を打ち消す PR を作って」と頼みます |
-| AIが「写真が見つからない」と言う | GitHub のリポジトリで「Add file」→「Upload files」を開いて写真を置き、「Create a new branch」を選んで保存します。そのブランチの名前をAIに伝えます |
+| AIが「写真が見つからない」と言う | プロジェクトの Settings → Resources の「Add Resource」→「Upload Files」で写真を入れて、もう一度頼みます。それでもだめなら、GitHub のリポジトリで「Add file」→「Upload files」を開いて写真を置き、「Create a new branch」を選んで保存します。そのブランチの名前をAIに伝えます |
 | 検査に赤い×が付いた | 提案のページの「Checks」を開き、×の付いた所に出ている文をAIに貼って「直して」と頼みます。公開中のブログは、前のまま残ります |
 | Cloudflare の公開が失敗した | 名前が「公開するときの名前」と同じか見ます。同じなら、ログの最後の20行ほどをAIに貼ります |
 | Merge を押したのに変わらない | 1〜2分待って、ページを読み込み直します。変わらなければ、Cloudflare の「デプロイ」が失敗していないか見ます |

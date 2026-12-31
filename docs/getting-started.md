@@ -139,10 +139,12 @@ Show me the full text of the post, and open a PR once I say it is good. Do not m
 
 ### Add photos
 
-1. In Antigravity, open the project's Settings → Resources and upload the photos with "Add Resource" → "Upload Files" (up to 8 MB each).
-2. Ask the AI: "Put the photo I uploaded into the post about X, next to the part about Y."
+1. Press "+" at the bottom left of the input box, choose "Files", and pick the photo.
+2. In your request to add or revise a post, also write "Put the attached photo next to the part about X", and send them together.
 
-iPhone photos (HEIC) cannot be used, so convert them to JPEG first. The official Antigravity documentation says that the AI can use uploaded files, but putting one into a post has not been tried yet.
+![The menu under "+" in the Antigravity input box: choose Files at the top](guide/antigravity-photo.png)
+
+iPhone photos (HEIC) cannot be used, so convert them to JPEG first. Each photo can be up to 8 MB. One small image was attached this way as a test, and it went into the post (December 2026).
 
 ### Revise a post
 
@@ -171,7 +173,7 @@ Do not change the URL. Show me what you changed, and open a PR once I say it is 
 | The published address differs from the one in your request | Ask the AI: "The published address is https://… Please correct url in blog.yaml and open a PR", then merge the proposal |
 | There is no proposal under "Pull requests" | On the top page of the repository, press "Compare & pull request" → "Create pull request" |
 | You cannot press "Revert" | Give the AI the address of the proposal and ask it to "open a PR that undoes this PR" |
-| The AI says it cannot find the photo | In the repository on GitHub, open "Add file" → "Upload files", add the photo, choose "Create a new branch", and save. Then tell the AI the name of that branch |
+| The AI says it cannot find the photo | Add the photo under the project's Settings → Resources with "Add Resource" → "Upload Files", and ask again. If that does not work either, open the repository on GitHub, go to "Add file" → "Upload files", add the photo, choose "Create a new branch", and save. Then tell the AI the name of that branch |
 | A check has a red cross | Open "Checks" on the proposal page, paste the message next to the cross to the AI, and ask it to fix it. The published blog stays as it was |
 | Publishing on Cloudflare failed | Check that the name is the same as the "Name to publish under". If it is, paste the last 20 lines or so of the log to the AI |
 | You pressed Merge but nothing changed | Wait a minute or two and reload the page. If it still has not changed, check "Deployments" on Cloudflare for a failure |
