@@ -1431,8 +1431,8 @@ class TranslationTest(unittest.TestCase):
 
     def test_guides_match(self):
         """日本語と英語の手順書と、中国語の README で、見出し、手順の数、命令、設定の名前、リンク先がそろっている。"""
-        pairs = [("SKILL.ja.md", "SKILL.md"), ("README.ja.md", "README.md"), ("README.zh-CN.md", "README.md"), *((f"references/ja/{f.name}", f"references/{f.name}") for f in (SKILL / "references").glob("*.md"))]
-        self.assertEqual(len(pairs), 3 + len(list((SKILL / "references/ja").glob("*.md"))))
+        pairs = [("SKILL.ja.md", "SKILL.md"), ("README.ja.md", "README.md"), ("README.zh-CN.md", "README.md"), ("docs/getting-started.ja.md", "docs/getting-started.md"), *((f"references/ja/{f.name}", f"references/{f.name}") for f in (SKILL / "references").glob("*.md"))]
+        self.assertEqual(len(pairs), 4 + len(list((SKILL / "references/ja").glob("*.md"))))
         for ja, en in pairs:
             with self.subTest(ja=ja, en=en):
                 a, b = ((SKILL / x).read_text(encoding="utf-8").split("\n# ", 1)[-1] for x in (ja, en))

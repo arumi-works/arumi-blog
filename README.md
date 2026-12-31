@@ -6,7 +6,9 @@ An Agent Skill for building, publishing, and maintaining standalone static blogs
 
 Listed in [awesome-cloudflare](https://github.com/zhuima/awesome-cloudflare).
 
-**Looking for 2–3 people to try it.** Build one blog by following [Getting started](#getting-started), then [open a blank issue](https://github.com/arumi-works/arumi-blog/issues/new/choose) and tell us where you got stuck. Unfinished attempts and non-engineers are welcome. Issues are public, so leave out tokens, passwords, and email addresses.
+**Looking for 2–3 people to try it.** Build one blog by following [the guide for first-timers](docs/getting-started.md), then [open a blank issue](https://github.com/arumi-works/arumi-blog/issues/new/choose) and tell us where you got stuck. Unfinished attempts and non-engineers are welcome. Issues are public, so leave out tokens, passwords, and email addresses.
+
+**New to this?** [The guide for first-timers](docs/getting-started.md) goes step by step through making the accounts, what to ask the AI, publishing, and adding posts. All you need is a browser.
 
 [**See a live demo**](https://arumi-blog-demo.arumi-contact.workers.dev/) (in Japanese)
 
@@ -62,6 +64,8 @@ Simplified Chinese (`zh-CN`) covers the text on the blog's pages, fonts for Chin
 To blog in another language, copy and translate one file, `theme/strings.en.yaml`. The program's messages are then in English.
 
 ## Getting started
+
+If you are not an engineer, start with [the guide for first-timers](docs/getting-started.md).
 
 After installing it with the command at the top, ask your agent (for agents other than Claude Code, put the folder where that agent looks for skills):
 

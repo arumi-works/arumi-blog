@@ -37,7 +37,7 @@ AIがしたことは、すぐには公開されません。AIは「変更の提�
 4. **「Add README」をオンにします。** 忘れると、あとで提案を取り込めなくなります。
 5. 「Create repository」を押します。
 
-![GitHub の新しいリポジトリの画面。名前を入れ、Private を選び、Add README をオンにして、Create repository を押す](guide-ja/github-new.png)
+![GitHub の新しいリポジトリの画面。名前を入れ、Private を選び、Add README をオンにして、Create repository を押す](guide/github-new.png)
 
 ### ブログのURLを決める（Cloudflare）
 
@@ -52,13 +52,17 @@ AIがしたことは、すぐには公開されません。AIは「変更の提�
 3. 「Add Resource」→「GitHub」と進みます。初めてのときは「Connect GitHub」で GitHub とつなぎます。許可する範囲を選べるときは、さっき作ったリポジトリだけにします。
 4. そのリポジトリにチェックを付けて「Add」を押し、プロジェクトを作ります。
 
-![Antigravity のプロジェクトを作る画面。Add Resource から GitHub を選び、リポジトリにチェックを付けて Add を押す](guide-ja/antigravity.png)
+![Antigravity のプロジェクトを作る画面。Add Resource から GitHub を選び、リポジトリにチェックを付けて Add を押す](guide/antigravity.png)
 
 画面の言葉は、変わることがあります。
 
 ## 2. AIに作ってもらう
 
-「：」の右側を自分の内容に書き換えて、AIに貼ります。
+1. Antigravity の左上の「New Conversation」を押します。
+2. 入力欄のすぐ上に、ブログのリポジトリの名前が出ているのを確かめます。違う名前なら、そこを押して選び直します。横の「Repo default」は、そのままにします。
+3. 下の文の「：」の右側を自分の内容に書き換えて、入力欄に貼り、送ります。
+
+![Antigravity の入力欄。灰色で隠した所に、ブログのリポジトリの名前が出る](guide/antigravity-ask.png)
 
 ```
 このリポジトリに、新しいブログを作ってください。
@@ -93,7 +97,7 @@ AIが質問してきたら答えます。直したい所は、「題名をもっ
 2. ページの上のほうに、緑の印と「Ready to merge」が出るのを待ちます。自動の検査が通ったしるしです。
 3. その横の「Merge pull request」を押し、確認が出たら「Confirm merge」を押します。
 
-![GitHub の提案の画面。上のほうに Ready to merge と出たら、右の Merge pull request を押す](guide-ja/merge.png)
+![GitHub の提案の画面。上のほうに Ready to merge と出たら、右の Merge pull request を押す](guide/merge.png)
 
 ここではまだ公開されません。
 
@@ -110,7 +114,7 @@ AIが質問してきたら答えます。直したい所は、「題名をもっ
 7. 出てきたURLを開きます。「有効な URL がありません」と出ていたら、「ドメイン」（Domains）で `workers.dev` の「プロダクション」（Production）だけをオンにします。
 8. Settings → Build → Branch control の「Enable Preview Builds」を外します。取り込む前の提案まで、Cloudflare が作ろうとするのを止めるためです。
 
-![Cloudflare の画面。リポジトリを選んで「次へ」を押し、プロジェクト名を確かめて「デプロイ」を押す](guide-ja/cloudflare.png)
+![Cloudflare の画面。リポジトリを選んで「次へ」を押し、プロジェクト名を確かめて「デプロイ」を押す](guide/cloudflare-ja.png)
 
 開いたら、トップ、記事、検索を見てください。スマホでも見ておくと安心です。下は、公開したブログの例です。
 
@@ -118,7 +122,9 @@ AIが質問してきたら答えます。直したい所は、「題名をもっ
 
 ## 4. 続ける
 
-ここからは、「AIに頼む → 見る → Merge を押す」のくり返しです。Merge を押すと、1分ほどで公開されます。AIとの会話は、毎回新しく始めてかまいません。ブログの決まりは、リポジトリの中に入っています。
+ここからは、「AIに頼む → 見る → Merge を押す」のくり返しです。Merge を押すと、1分ほどで公開されます。
+
+頼むときは、毎回「New Conversation」で新しい会話を始め、入力欄の上がブログのリポジトリの名前なのを確かめてから、下の文を貼ります。ブログの決まりはリポジトリの中に入っているので、前の会話の続きでなくてもかまいません。
 
 ### 記事を足す
 

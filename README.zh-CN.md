@@ -8,6 +8,8 @@
 
 **诚邀 2～3 位朋友试用。** 请按照[快速开始](#快速开始)搭建一个博客，然后通过[“提交试用反馈”表单](https://github.com/arumi-works/arumi-blog/issues/new/choose)，告诉我们你遇到了哪些问题。即使中途放弃也没关系，也欢迎非工程师参加。issue 是公开的，请不要写入令牌、密码或邮箱地址。
 
+**第一次使用？** [新手指南（英语）](docs/getting-started.md)按顺序说明了如何准备账号、怎样向 AI 提要求、如何发布以及添加文章。只需要浏览器。
+
 [**查看演示博客**](https://arumi-blog-demo.arumi-contact.workers.dev/)（日语）
 
 ![用这个 skill 制作的博客：电脑上的首页和手机上的文章页](docs/screenshot-en.png)
@@ -64,6 +66,8 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 用其他语言写博客时，复制并翻译 `theme/strings.en.yaml` 这一个文件即可。程序的提示信息将以英语显示。
 
 ## 快速开始
+
+如果你不是工程师，请先看[新手指南（英语）](docs/getting-started.md)。
 
 用上面的命令安装后，直接告诉 AI（如果不是 Claude Code，请把文件夹放到该 AI 读取 skill 的位置）：
 
