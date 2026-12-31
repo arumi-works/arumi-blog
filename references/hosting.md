@@ -58,7 +58,7 @@ The source and its history are kept on Cloudflare too. Artifacts is storage on C
 
 It does not suit:
 
-- Blogs with many photos. The free plan holds 32 MB per repository and 100 MB in total. Deleted photos still count while they are in the history.
+- Blogs with a very large number of photos. The free plan holds 32 MB per repository and 100 MB in total. Deleted photos still count while they are in the history. With only the photos in KV, there is room for about 750 MB of them (see "Keep photos in KV" below).
 - AI agents that cannot run commands. It needs `git`, `npx` (Node.js), and Python. An agent that only connects to GitHub cannot use it.
 - Scheduled posts. They appear the next time `main` changes after their time has passed.
 
@@ -85,6 +85,24 @@ python -m blogkit.artifacts publish --ok 1a2b3c4
 
 `publish --ok` takes the place of a merge. If anything changed after the approval, it stops and sends nothing. **Add `--ok` only after the user has seen the changes and the pages and said to publish.** Unlike GitHub, there is no button that keeps an agent from sending to `main` without approval.
 
+### Keep photos in KV (experimental)
+
+If the blog will have many photos, the photos alone can be kept in Cloudflare KV. KV on the free plan holds 1 GB for the whole account. Photos are stored as text, which makes them larger, so that is about 750 MB of photos (about 2,500 at 300 KB each). Photos already in the git history still take up space there, so **start while there are few photos**. This was tried once on the real free plan, with no payment card on file and 130 photos (37 MB, December 2026).
+
+```
+python -m blogkit.artifacts photos
+git add -A
+git commit -m "Keep photos in KV"
+```
+
+- The first run makes a place in KV (`<name>-photos`), stores the photos (jpg, png, webp, gif) in `posts/`, `pages/`, and `static/`, and takes them out of git. Git keeps only `photos.json`, the list of photos in use. The files stay where they are on your computer, and posts are written the same way.
+- After that, run `photos` and commit `photos.json` every time you add, replace, or delete a photo. If you forget, `save` and `publish` stop and say so.
+- When publishing (inside Workers Builds), the photos are taken out of KV and placed with the pages. Readers never use KV, so page views do not use up the allowance. Each publish counts one read per photo (100,000 a day on the free plan). Some photos may appear a little after the page itself (about 20 seconds in the trial). Up to 1,000 photos can be stored a day; run `photos` again the next day for the rest.
+- Photos in KV are never overwritten or deleted. If you go back with `git revert`, the photos go back too. Deleted photos still count toward the 1 GB. Deleting photos or the namespace on the KV dashboard makes publishing fail.
+- A `git bundle` backup does not include the photos. Copy the photo files along with it.
+- The login needs the KV permission too. If you logged in earlier, run `npx wrangler login` again. With `CLOUDFLARE_API_TOKEN`, add the Workers KV Storage Edit permission. The key that Workers Builds makes when you connect on the dashboard already has it.
+- Videos and PDFs are not covered. Each photo can be up to 18 MB.
+
 To continue on another computer or with another AI, run `python -m pip install -r requirements.txt` and then `python -m blogkit.artifacts clone <name> <folder>` in `assets/site/` of this skill. Without the skill, this does the same (the key expires in 10 minutes):
 
 ```
@@ -93,9 +111,11 @@ npx wrangler@4.177.0 artifacts repos issue-token <name> --namespace default --sc
 git -c http.extraHeader="Authorization: Bearer <key>" clone <the remote address>
 ```
 
+If the blog keeps its photos in KV, run `python blog.py preview` in the copy to bring in the photos.
+
 To move a blog that runs on GitHub: a blog made with 0.7.0 or earlier has no `blogkit/artifacts.py`, so first do "Update the program" in `references/update-and-restore.md` and publish that as usual. For a blog made with 0.5.1 or earlier, updating the program does not change `wrangler.jsonc`, so also add the lines in step 2 of "Connect without making a key" and publish them together. Without them, publishing fails after you connect. Next, copy `AGENTS.en.md` from `assets/hosting/cloudflare-artifacts/` in this skill into the blog's `AGENTS.md`, before "Decisions for this blog". Disconnect GitHub on the Cloudflare dashboard and set `BLOG_DEPLOY` to `off`. Then run `git remote rename origin github` and go on from step 4 above. In step 6, do not create a new application: connect the repository under Settings → Builds of the existing Worker. Do not publish from both. Keep the GitHub repository for a while.
 
-Sources: [Artifacts](https://developers.cloudflare.com/artifacts/), [connecting to Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/), [pricing and free allowance](https://developers.cloudflare.com/artifacts/platform/pricing/), [limits](https://developers.cloudflare.com/artifacts/platform/limits/)
+Sources: [Artifacts](https://developers.cloudflare.com/artifacts/), [connecting to Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/), [pricing and free allowance](https://developers.cloudflare.com/artifacts/platform/pricing/), [limits](https://developers.cloudflare.com/artifacts/platform/limits/), [KV limits](https://developers.cloudflare.com/kv/platform/limits/), [permissions of the Workers Builds key](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
 ## Shared hosting (FTPS, experimental)
 

@@ -20,6 +20,7 @@ from PIL import Image, ImageOps
 
 from .config import BlogError, Config
 from .content import Entry, static_file, load, unfinished
+from .photos import pull
 from .safety import inside
 from .say import say
 
@@ -325,6 +326,7 @@ def check_links(out: Path, cfg: Config, files: dict[str, str]) -> list[str]:
 
 def build(cfg: Config, dest: Path, preview: bool = False, now: dt.datetime | None = None) -> str:
     """dest に書き出す。問題があれば BlogError を出し、前に作ったものは残す。preview は、問題を知らせるだけで続ける。"""
+    pull(cfg.root)
     now = now or dt.datetime.now(cfg.tz)
     posts, pages, problems = load(cfg, now, preview)
     if not preview and not posts:

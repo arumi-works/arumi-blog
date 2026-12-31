@@ -31,7 +31,7 @@ from PIL.PngImagePlugin import PngInfo
 
 SKILL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL / "assets" / "site"))
-from blogkit import VERSION, artifacts, ftp, say  # noqa: E402
+from blogkit import VERSION, artifacts, ftp, photos, say  # noqa: E402
 from blogkit.changes import changes  # noqa: E402
 from blogkit.cards import render  # noqa: E402
 from blogkit.config import BlogError, load_config  # noqa: E402
@@ -571,7 +571,7 @@ class BuildTest(SiteCase):
         self.assertNotEqual(run("new_site.py", self.root, "--name", "x").returncode, 0)
 
 
-class ArtifactsTest(SiteCase):
+class ArtifactsCase(SiteCase):
     """GitHub を使わない形。Cloudflare の代わりに、手元の空の置き場所を使う。"""
 
     def setUp(self):
@@ -609,6 +609,8 @@ class ArtifactsTest(SiteCase):
     def head(self):
         return git(self.root, "rev-parse", "HEAD").strip()
 
+
+class ArtifactsTest(ArtifactsCase):
     def test_only_what_was_approved_is_published(self):
         self.refused("create", artifacts.publish)
         artifacts.create("my-blog")
@@ -689,6 +691,134 @@ class ArtifactsTest(SiteCase):
     def test_nearly_full(self):
         with mock.patch.object(artifacts, "git", lambda *a, **k: "count: 1\nsize: 1024\nin-pack: 1\npacks: 1\nsize-pack: 27000\nprune-packable: 0"):
             self.assertIn("27MB", artifacts.room()[0])
+
+
+class PhotosTest(ArtifactsCase):
+    """画像を KV に置く形。KV の代わりに、手元の入れ物を使う。"""
+
+    def setUp(self):
+        super().setUp()
+        self.kv, self.calls = {}, []
+
+        def run(root, *args, account=""):
+            self.calls.append(args[:3])
+            if args[:3] == ("kv", "namespace", "create"):
+                return '{"kv_namespaces": [{"binding": "X", "id": "%s"}]}' % ("b" * 32)
+            content = json.loads(Path(args[3]).read_text(encoding="utf-8"))
+            self.assertEqual((args[5], account), ("b" * 32, "a" * 32))
+            if args[2] == "put":
+                self.kv.update({x["key"]: x["value"] for x in content})
+                return "Success!"
+            self.assertLessEqual(len(content), 100)
+            return json.dumps({k: self.kv.get(k) for k in content})
+        for p in (mock.patch.object(photos.wrangler, "run", run), mock.patch.object(photos, "WAIT", 0)):
+            p.start()
+            self.addCleanup(p.stop)
+        artifacts.create("my-blog")
+        self.photo("cats", "a.JPG", "red")
+        self.post("cats", "![猫](a.JPG)")
+        commit(self.root)
+
+    def photo(self, slug, name, color):
+        f = self.root / "posts" / slug / name
+        f.parent.mkdir(exist_ok=True)
+        Image.new("RGB", (8, 8), color).save(f)
+        return f
+
+    def store_photos(self):
+        artifacts.keep_photos()
+        commit(self.root)
+        artifacts.publish()
+        artifacts.publish(self.head())
+
+    def test_photos_leave_git_and_come_back(self):
+        self.store_photos()
+        self.assertNotIn("a.JPG", git(self.root, "ls-files"))
+        self.assertFalse([f for f in git(self.root, "ls-files").split() if f.lower().endswith(photos.KINDS)])
+        self.assertEqual(self.head(), self.live())
+        other = self.root.parent / "other"
+        artifacts.clone("my-blog", other)
+        self.assertEqual(contents(other / "posts"), contents(self.root / "posts"))
+        self.assertEqual(git(other, "status", "--porcelain"), "")
+        calls = len(self.calls)
+        self.build()
+        artifacts.photos.pull(self.root)
+        self.assertEqual(len(self.calls), calls)                                # そろっていれば、KV に聞かない
+
+    def test_going_back_brings_the_old_photo(self):
+        self.store_photos()
+        red = (self.root / "posts/cats/a.JPG").read_bytes()
+        self.photo("cats", "a.JPG", "blue")
+        self.photo("dogs", "b.png", "green")
+        self.post("dogs", "![犬](b.png)")
+        commit(self.root)
+        self.refused("photos", artifacts.publish)                               # 入れ忘れ
+        artifacts.keep_photos()
+        commit(self.root)
+        self.assertIn("/media/cats/a.JPG", changes(self.root))
+        git(self.root, "revert", "--no-edit", "HEAD", "HEAD~1")
+        artifacts.keep_photos()                                                 # 戻したものを、また入れない
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+        self.assertEqual((self.root / "posts/cats/a.JPG").read_bytes(), red)
+        self.assertFalse((self.root / "posts/dogs").exists())
+        self.build()
+
+    def test_own_photos_are_never_lost(self):
+        self.store_photos()
+        first = self.head()
+        self.photo("cats", "a.JPG", "blue")
+        artifacts.keep_photos()
+        commit(self.root)
+        mine = self.photo("cats", "a.JPG", "green")                             # まだ入れていないうちに、前へ戻す
+        kept = mine.read_bytes()
+        git(self.root, "switch", "-q", "-c", "old", first)
+        with self.assertRaises(BlogError) as got:
+            self.build()
+        self.assertIn("a.JPG", str(got.exception))
+        self.assertEqual(mine.read_bytes(), kept)
+
+    def test_deleted_photo_needs_a_decision(self):
+        self.store_photos()
+        f = self.root / "posts/cats/a.JPG"
+        red = f.read_bytes()
+        f.unlink()
+        self.refused("--restore", artifacts.publish)
+        artifacts.keep_photos(restore=True)
+        self.assertEqual(f.read_bytes(), red)
+        f.unlink()
+        self.post("cats", "文だけ。")
+        artifacts.keep_photos()
+        self.assertNotIn("a.JPG", (self.root / "photos.json").read_text(encoding="utf-8"))
+        self.assertTrue(self.kv)                                                # KV からは消さない
+        self.build()
+
+    def test_missing_or_broken_photo_stops(self):
+        self.store_photos()
+        f = self.root / "posts/cats/a.JPG"
+        f.unlink()
+        (self.root / photos.PLACED).unlink()
+        kept = dict(self.kv)
+        for bad in ({}, {k: "AAAA" for k in kept}):
+            self.kv.clear()
+            self.kv.update(bad)
+            with self.assertRaises(BlogError):
+                self.build()
+            self.assertFalse(f.exists())
+        self.kv.update(kept)
+        self.build()
+
+    def test_list_cannot_point_elsewhere(self):
+        self.store_photos()
+        good = (self.root / "photos.json").read_text(encoding="utf-8")
+        for bad in ("posts/../blog.png", "theme/a.png", "posts/cats/index.md", "/etc/a.png", "posts//a.png"):
+            (self.root / "photos.json").write_text(good.replace("posts/cats/a.JPG", bad), encoding="utf-8")
+            with self.subTest(bad), self.assertRaises(BlogError):
+                photos.pull(self.root)
+
+    def test_many_photos_go_in_small_batches(self):
+        sizes = photos._batches({str(n): 1000 for n in range(250)})
+        self.assertEqual([len(b) for b in sizes], [100, 100, 50])
+        self.assertEqual(len(photos._batches({"a": photos.BATCH, "b": 1, "c": photos.BATCH})), 3)
 
 
 class OldUrlTest(SiteCase):

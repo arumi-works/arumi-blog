@@ -2,7 +2,7 @@
 
 Posts, images, settings, the look, and the program are all in the GitHub repository. The published files are rebuilt from it every time, so putting the repository back also puts the blog back.
 
-If the blog is stored on Cloudflare Artifacts instead of GitHub, read `git fetch` below as `python -m blogkit.artifacts fetch`, and PRs and merges as `python -m blogkit.artifacts publish`. There is no "Revert" button, so use `git revert`. "Rollback" on Cloudflare only takes back the published pages, not the source. For a backup, run `fetch`, make a `git bundle create` in the blog's folder, and keep it somewhere outside Cloudflare.
+If the blog is stored on Cloudflare Artifacts instead of GitHub, read `git fetch` below as `python -m blogkit.artifacts fetch`, and PRs and merges as `python -m blogkit.artifacts publish`. There is no "Revert" button, so use `git revert`. "Rollback" on Cloudflare only takes back the published pages, not the source. For a backup, run `fetch`, make a `git bundle create` in the blog's folder, and keep it somewhere outside Cloudflare. If the blog keeps its photos in KV (it has a `photos.json`), that backup does not include them, so copy the photo files too.
 
 ## See what would change before publishing
 
