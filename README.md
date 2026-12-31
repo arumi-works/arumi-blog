@@ -93,7 +93,7 @@ Requires Python 3.11.5 or later.
   - Copilot did not set the time of the revision (`updated`). From v0.5.1, running `changes` before publishing points this out
   - This was one try with one blog. A person connected the AIs to GitHub and merged the PRs
 - Running without GitHub (the source on Cloudflare Artifacts), on the real Cloudflare with the free plan (December 31, 2026, v0.8.0): a sample blog was published, a new post appeared in about 50 seconds, the work was continued from a second copy, and a change was undone. This was one try with one blog, so it stays experimental. Not yet tried with a custom domain or by moving a blog that runs on GitHub
-- In that setup, keeping only the photos in Cloudflare KV, on the free plan (December 31, 2026, v0.9.0, experimental): one blog with 130 photos (37 MB) was published, the work was continued from a second copy, and a replaced photo was taken back to the earlier one. The account had PayPal on file but no credit card; an account with no payment method at all has not been tried. There is no long-running example yet
+- In that setup, keeping only the photos in Cloudflare KV, on the free plan (December 31, 2026, v0.9.0, experimental): one blog with 130 photos (37 MB) was published, the work was continued from a second copy, and a replaced photo was taken back to the earlier one. On another account with no payment method on file, Artifacts and KV could be set up and a blog with photos was published too. There is no long-running example yet
 - Locally only (experimental): uploading to shared hosting
 
 For anything experimental, make a backup and try it somewhere safe first.
