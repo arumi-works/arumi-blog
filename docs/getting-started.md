@@ -58,7 +58,9 @@ The wording on these screens may change.
 
 ## 2. Have the AI build it
 
-Replace the part after each ":" with your own details, and paste this to the AI.
+1. In Antigravity, start a new conversation ("New Conversation") inside the project you made.
+2. Check that the name of your blog's repository is shown above the input box. If it is a different name, press it and choose again.
+3. In the text below, replace the part after each ":" with your own details. Paste it into the input box and send it.
 
 ```
 Please make a new blog in this repository.
@@ -117,7 +119,9 @@ Look at the home page, a post, and the search. It is worth checking on a phone t
 
 ## 4. Keep it going
 
-From here on, you repeat the same thing: ask the AI → look → press Merge. About a minute after you press Merge, the change is published. You can start a new conversation with the AI each time, because the rules of the blog are stored in the repository.
+From here on, you repeat the same thing: ask the AI → look → press Merge. About a minute after you press Merge, the change is published.
+
+Each time you ask for something, start a new conversation inside the same project and paste the text below. It does not have to continue an earlier conversation, because the rules of the blog are stored in the repository.
 
 ### Add a post
 
