@@ -42,7 +42,7 @@ Cloudflare の画面で GitHub のリポジトリを選ぶと、`main` が変わ
 3. 名前を確かめ、公開してよいか利用者の了承を取る。**つなぐと、その場で `main` が公開される。**
 4. 利用者が、Workers & Pages の「Create application」→「GitHub」で、GitHub の許可を出し、リポジトリを選ぶ。許可は「Only select repositories」で、このブログだけにする。Cloudflare のアカウントをいくつか持っているなら、先に、左上でどのアカウントを開いているかを見る。
 5. 名前を `wrangler.jsonc` の `name` と同じにする。違うと失敗する。Build command は空、Deploy command は初めからある `npx wrangler deploy` のままにして、「Save and Deploy」を押す。
-6. 「デプロイ」（Deployments）のいちばん上が「準備完了」になるのを待つ（1分ほど）。概要に「有効な URL がありません」と出たら、「ドメイン」（Domains）で `workers.dev` の「プロダクション」（Production）だけをオンにする。「プレビュー」（Preview）はオフのままにする。一度オンにすれば、次の公開のあとも残る。出た住所が `blog.yaml` の `url` と違うときは、`url` を直して `main` に入れる。
+6. 「デプロイ」（Deployments）のいちばん上が「準備完了」になるのを待つ（1分ほど）。概要に「有効な URL がありません」と出たら、「ドメイン」（Domains）で `workers.dev` の「プロダクション」（Production）をオンにする。そのあと「プレビュー」（Preview）を見て、オンになっていたらオフに戻す（一緒にオンになることがある）。一度オンにすれば、次の公開のあとも残る。出た住所が `blog.yaml` の `url` と違うときは、`url` を直して `main` に入れる。
 7. マージ前の記事が、だれでも開ける住所に出ないようにしておく。Cloudflare のプレビューの住所は、初めの設定ではだれでも開ける。`"preview_urls": false` が `main` に入って公開されていて、「プレビュー」がオフなら、[住所は出ない](https://developers.cloudflare.com/workers/previews/custom-domains/)。独自ドメインを足すときも、「Production」だけにする。Settings → Build → Branch control の「Enable Preview Builds」は、付いたままでもよい。マージ前のブランチも作ろうとし、失敗するとPRに赤い×が付くが、公開中のブログは変わらない。気になるなら外す。
 
 - `BLOG_DEPLOY` は `on` にしない。**もう `on` なら、つなぐ前に `off` にする。** `on` のままだと、Cloudflare と GitHub Actions の両方から公開される。GitHub Actions は、PRの検査だけに使う。

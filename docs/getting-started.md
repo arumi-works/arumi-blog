@@ -112,7 +112,7 @@ Nothing is published yet.
 4. Pick the repository of the blog and go on to the next screen.
 5. Check that the project name is the same as the "Name to publish under" in your request. If it differs, publishing fails. Leave everything else as it is.
 6. Press "Deploy" (it may say "Save and Deploy"). Then wait about a minute until the top row under "Deployments" is ready.
-7. Open the address you are given. If the page says there is no active URL, turn on only "Production" for `workers.dev` under "Domains". Leave "Preview" off: if it is on, posts you have not merged yet may appear at an address anyone can open.
+7. Open the address you are given. If the page says there is no active URL, turn on "Production" for `workers.dev` under "Domains". **Then look at "Preview", and if it is on, turn it back off.** It may come on together with "Production", and while it is on, posts you have not merged yet may appear at an address anyone can open.
 
 Look at the home page, a post, and the search. It is worth checking on a phone too. This is an example of a published blog.
 
