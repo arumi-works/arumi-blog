@@ -123,38 +123,36 @@ Look at the home page, a post, and the search. It is worth checking on a phone t
 
 From here on, you repeat the same thing: ask the AI → look → press Merge. About a minute after you press Merge, the change is published.
 
-Each time you ask for something, press "New Conversation", check that the name above the input box is your blog's repository, and paste the text below. It does not have to continue an earlier conversation, because the rules of the blog are stored in the repository.
+Each time you ask for something, press "New Conversation", check that the name above the input box is your blog's repository, and then ask. Rules such as "do not publish without asking" and "do not write about experiences the author never had" are stored in the repository, and the AI reads them. You do not need a long request.
 
 ### Add a post
 
-```
-Following AGENTS.md, please add one post.
+One short sentence is enough. If there are experiences or facts you want in the post, add them.
 
-- What I want to write about:
-- Facts and experiences to include:
-
-Do not add experiences or numbers that I did not give you.
-Show me the full text of the post, and open a PR once I say it is good. Do not merge it.
 ```
+Write one short post about harvesting the basil on my balcony
+```
+
+The AI shows you a draft and asks about anything it does not know. Answer, and when you are happy with it, say "open a PR". Then press Merge, in the same way as in "Merge the proposal".
 
 ### Add photos
 
 1. Press "+" at the bottom left of the input box, choose "Files", and pick the photo.
-2. In your request to add or revise a post, also write "Put the attached photo next to the part about X", and send them together.
+2. Write something like "Write one short post with this photo", and send them together.
 
 ![The menu under "+" in the Antigravity input box: choose Files at the top](guide/antigravity-photo.png)
 
-iPhone photos (HEIC) cannot be used, so convert them to JPEG first. Each photo can be up to 8 MB. One small image was attached this way as a test, and it went into the post (December 2026).
+iPhone photos (HEIC) cannot be used, so convert them to JPEG first. Each photo can be up to 8 MB.
+
+With only a sentence like the one in step 2 and one image, the AI went all the way through a draft, its questions, and a proposal (one try in December 2026, in Japanese, using 19% of the free weekly allowance).
 
 ### Revise a post
 
 ```
-Following AGENTS.md, please revise "(title of the post)".
-
-- What to change:
-
-Do not change the URL. Show me what you changed, and open a PR once I say it is good. Do not merge it.
+In "(title of the post)", make the part about watering shorter
 ```
+
+The rest is the same as when you add a post. Revising with a request this short has not been tried yet.
 
 ### Go back
 
