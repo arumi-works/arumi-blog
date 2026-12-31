@@ -87,7 +87,7 @@ python -m blogkit.artifacts publish --ok 1a2b3c4
 
 ### Keep photos in KV (experimental)
 
-If the blog will have many photos, the photos alone can be kept in Cloudflare KV. KV on the free plan holds 1 GB for the whole account. Photos are stored as text, which makes them larger, so that is about 750 MB of photos (about 2,500 at 300 KB each). Photos already in the git history still take up space there, so **start while there are few photos**. This was tried once on the real free plan, with no payment card on file and 130 photos (37 MB, December 2026).
+If the blog will have many photos, the photos alone can be kept in Cloudflare KV. KV on the free plan holds 1 GB for the whole account. Photos are stored as text, which makes them larger, so that is about 750 MB of photos (about 2,500 at 300 KB each). Photos already in the git history still take up space there, so **start while there are few photos**. This was tried once on the real free plan with 130 photos (37 MB, December 2026). The account had PayPal on file but no credit card. An account with no payment method at all has not been tried.
 
 ```
 python -m blogkit.artifacts photos
