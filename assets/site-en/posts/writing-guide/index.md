@@ -28,7 +28,7 @@ Put photos in the same folder as the post. The description in square brackets te
 
 ![Three squares of different sizes on a blue background](sample.png "The text in quotation marks appears under the photo")
 
-Location and other data in photos (jpg, png, webp) is removed when the public files are made. The originals still contain it, so be careful if you make the repository public.
+Location and other data in photos (jpg, png, webp, gif, avif) is removed when the public files are made. The originals still contain it, so be careful if you make the repository public.
 
 ## Tables
 

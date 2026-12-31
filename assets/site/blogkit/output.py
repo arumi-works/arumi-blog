@@ -16,10 +16,10 @@ from xml.sax.saxutils import escape
 from bs4 import BeautifulSoup
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markupsafe import Markup
-from PIL import Image, ImageOps
 
 from .config import BlogError, Config
 from .content import Entry, static_file, load, unfinished
+from .metadata import is_image, strip
 from .photos import pull
 from .safety import inside
 from .say import say
@@ -27,55 +27,16 @@ from .say import say
 FEED = "/feed.xml"
 
 
-def _strip_png(data: bytes) -> bytes:
-    """PNG から、撮影情報と文字の書き込みだけを抜く。絵と動きは、そのまま残る。"""
-    out, at = [data[:8]], 8
-    while at + 12 <= len(data):
-        end = at + 12 + int.from_bytes(data[at:at + 4], "big")
-        kind = data[at + 4:at + 8]
-        if kind not in (b"eXIf", b"tEXt", b"zTXt", b"iTXt", b"tIME"):
-            out.append(data[at:end])
-        if kind == b"IEND":
-            break
-        at = end
-    return b"".join(out)
-
-
-def _strip_webp(data: bytes) -> bytes:
-    """WebP から、絵と動きと色の情報だけを残す。"""
-    out, at = [], 12
-    while at + 8 <= len(data):
-        size = int.from_bytes(data[at + 4:at + 8], "little")
-        end = at + 8 + size + size % 2
-        kind, chunk = data[at:at + 4], data[at:end]
-        if kind == b"VP8X":
-            chunk = chunk[:8] + bytes([chunk[8] & ~0x0C]) + chunk[9:]     # 「撮影情報あり」の印を消す
-        if kind in (b"VP8X", b"VP8 ", b"VP8L", b"ALPH", b"ANIM", b"ANMF", b"ICCP"):
-            out.append(chunk)
-        at = end
-    body = b"WEBP" + b"".join(out)
-    return b"RIFF" + len(body).to_bytes(4, "little") + body
-
-
 def copy_file(src: Path, dest: Path) -> None:
-    """写す。写真に付いている撮影場所などの情報（EXIF・XMP・IPTC・書き込み）は、公開前に落とす。"""
+    """写す。画像に付いている撮影場所などの情報（EXIF・XMP・IPTC・書き込み）は、公開前に落とす。落とせない画像は写さずに知らせる。"""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if src.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
-        with Image.open(src) as im:
-            turned = im.getexif().get(0x0112, 1) != 1
-            moving = im.format in ("PNG", "WEBP") and getattr(im, "n_frames", 1) > 1
-            if im.format in ("PNG", "WEBP") and (moving or not turned):
-                dest.write_bytes((_strip_png if im.format == "PNG" else _strip_webp)(src.read_bytes()))
-                return
-            # スマホの写真には、2枚目の画像が入った JPEG（MPO）がある。公開するのは1枚目だけ
-            tagged = len(im.getexif()) or im.format == "MPO" or any(k.lower() in ("xmp", "exif", "comment", "photoshop") for k in im.info)
-            if tagged and im.format in ("JPEG", "MPO", "PNG", "WEBP"):
-                fmt, icc = "JPEG" if im.format == "MPO" else im.format, im.info.get("icc_profile")
-                clean = ImageOps.exif_transpose(im)
-                clean.info = {}
-                clean.save(dest, fmt, exif=b"", **({"icc_profile": icc} if icc else {}), **({} if fmt == "PNG" else {"quality": 90}))
-                return
-    shutil.copyfile(src, dest)
+    if not is_image(src):
+        shutil.copyfile(src, dest)
+        return
+    try:
+        dest.write_bytes(strip(src.read_bytes(), f"{src.parent.name}/{src.name}"))
+    except ValueError as e:
+        raise BlogError([str(e)]) from None
 
 
 class Site:
@@ -349,11 +310,12 @@ def build(cfg: Config, dest: Path, preview: bool = False, now: dt.datetime | Non
     with tempfile.TemporaryDirectory(prefix=".build-", dir=cfg.root) as tmp:
         out = Path(tmp) / "site"
         out.mkdir()
-        for name, f in shared.items():
-            copy_file(f, inside(out, name))
-        for entry in posts + pages:
-            for where, src in entry.assets.items():
-                copy_file(src, inside(out, where.lstrip("/")))
+        copies = [*shared.items(), *((where.lstrip("/"), src) for entry in posts + pages for where, src in entry.assets.items())]
+        for name, src in copies:
+            try:
+                copy_file(src, inside(out, name))
+            except BlogError as e:
+                problems += e.problems
         for name, text in site.files.items():
             f = inside(out, name.lstrip("/"))
             f.parent.mkdir(parents=True, exist_ok=True)

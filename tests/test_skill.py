@@ -197,6 +197,71 @@ class BuildTest(SiteCase):
         with Image.open(self.root / "dist/media/photo/phone.jpg") as im:
             self.assertEqual(im.format, "JPEG")
 
+    def test_metadata_is_removed_from_gif_and_avif(self):
+        d = self.post("photo", "本文です。")
+        exif = Image.Exif()
+        exif[0x010F] = "SECRET"
+        exif.get_ifd(0x8825)[1] = "N"
+        xmp = b'<x:xmpmeta xmlns:x="adobe:ns:meta/">SECRET</x:xmpmeta>'
+        a, *more = (Image.effect_noise((40, 20), 90).convert("RGB") for _ in range(3))
+        moving = dict(save_all=True, append_images=more, duration=[100, 200, 300])
+        a.save(d / "still.avif", exif=exif, xmp=xmp)
+        a.save(d / "moving.avif", exif=exif, xmp=xmp, **moving)
+        note = lambda kind: (16).to_bytes(4, "big") + kind + b"SECRET!!"
+        (d / "extra.avif").write_bytes((d / "still.avif").read_bytes() + note(b"uuid") + note(b"free"))
+        a.save(d / "still.gif", comment=b"SECRET")
+        a.save(d / "moving.gif", comment=b"SECRET", loop=2, disposal=2, **moving)
+        gif = (d / "moving.gif").read_bytes()
+        at = gif.index(b"\x21\xff\x0bNETSCAPE2.0")            # XMP は、長さを付けずに書き、最後に下り階段の目印を置く決まり
+        ladder = b"\x01" + bytes(range(255, -1, -1)) + b"\0"
+        (d / "xmp.gif").write_bytes(gif[:at] + b"\x21\xff\x0bXMP DataXMP" + xmp + ladder + gif[at:] + b"SECRET")
+        shutil.copy(d / "still.gif", d / "wrong-name.jpg")
+        shutil.copy(d / "still.avif", d / "wrong-name.png")
+        a.save(d / "other-name.jfif", format="JPEG", comment=b"SECRET")
+        names = sorted(f.name for f in d.iterdir() if f.suffix != ".md")
+        self.post("photo", "\n\n".join(f"![x]({n})" for n in names))
+        for n in names:
+            shutil.copy(d / n, self.root / "static" / n)
+        self.build()
+
+        def look(path):
+            with Image.open(path) as im:
+                return im.format, im.size, im.info.get("loop"), [(f.convert("RGB").tobytes(), f.info.get("duration"), getattr(f, "disposal_method", None)) for f in ImageSequence.Iterator(im)]
+        for n in names:
+            for out in (self.root / "dist/media/photo" / n, self.root / "dist" / n):
+                with self.subTest(out=out.relative_to(self.root).as_posix()):
+                    self.assertIn(b"SECRET", (d / n).read_bytes())
+                    self.assertNotIn(b"SECRET", out.read_bytes())
+                    with Image.open(out) as im:
+                        self.assertEqual((len(im.getexif()), {"comment", "xmp", "exif"} & im.info.keys()), (0, set()))
+                    if not n.endswith(".jfif"):
+                        self.assertEqual(look(out), look(d / n))
+        self.assertEqual([len(look(self.root / "dist" / n)[3]) for n in ("moving.gif", "xmp.gif", "moving.avif")], [3, 3, 3])
+
+    def test_photos_that_cannot_be_cleaned_stop_the_build(self):
+        self.build()
+        before = self.read("index.html")
+        d = self.post("photo", "本文です。")
+        picture = Image.effect_noise((40, 20), 90)
+        picture.save(d / "cut.gif", comment=b"SECRET")
+        picture.save(d / "cut.avif")
+        for n in ("cut.gif", "cut.avif"):
+            (d / n).write_bytes((d / n).read_bytes()[:-20])
+        self.post("photo", "[x](cut.gif) [y](cut.avif)")
+        static = self.root / "static"
+        picture.save(static / "scan.tiff")
+        shutil.copy(static / "scan.tiff", static / "renamed.jpg")
+        (static / "phone.heic").write_bytes(b"\0\0\0\x18ftypheic\0\0\0\0mif1heic" + b"SECRET")
+        (static / "broken.gif").write_bytes(b"SECRET")
+        (static / "clip.mp4").write_bytes(b"\0\0\0\x18ftypisom\0\0\0\0isommp42")
+        self.stops("photo/cut.gif", "photo/cut.avif", "static/scan.tiff", "static/renamed.jpg", "static/phone.heic", "static/broken.gif")
+        with self.assertRaises(BlogError) as got:
+            self.build()
+        self.assertNotIn("clip.mp4", str(got.exception))
+        self.assertEqual(self.read("index.html"), before)
+        self.assertIn("scan.tiff", self.build(preview=True))
+        self.assertFalse((self.root / "dist/scan.tiff").exists())
+
     def test_disclosure_on_fixed_pages(self):
         self.config("domains: []", "domains: [af.example.org]")
         f = self.root / "pages/about.md"
