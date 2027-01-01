@@ -619,6 +619,7 @@ class BuildTest(SiteCase):
         settings = json.loads(re.sub(r"(?m)^\s*//.*$", "", text))
         self.assertEqual(settings["build"]["command"], "python blog.py build")
         self.assertIs(settings["preview_urls"], False)      # マージ前のものに、住所を付けない
+        self.assertEqual(settings["previews"], {})         # ないと wrangler preview が止まり、PRに×が付く
         for guide in ("references/hosting.md", "references/ja/hosting.md"):
             self.assertIn(f'"command": "{settings["build"]["command"]}"', (SKILL / guide).read_text(encoding="utf-8"))
 

@@ -6,6 +6,8 @@
   "build": { "command": "python blog.py build" },
   // 公開中の版のほかに、版ごと・ブランチごとの住所を出さない / No separate addresses for single versions or branches
   "preview_urls": false,
+  // マージ前の変更も、Cloudflare が作れるか試す。この欄がないと失敗する / Lets Cloudflare test-build changes before they are merged; without it, that build fails
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
