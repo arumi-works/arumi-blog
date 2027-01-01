@@ -115,8 +115,8 @@ python blog.py build が通ったら、記事の全文と、画面（開けな�
 
 1. Cloudflare の [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) を開きます。
 2. 「アプリケーションを作成する」（Create application）→「Git リポジトリから」→「GitHub」を選びます。
-3. GitHub の許可の画面では「Only select repositories」を選び、このブログのリポジトリだけにします。
-4. ブログのリポジトリを選び、「次へ」を押します。
+3. GitHub の許可の画面が出たら、「Only select repositories」を選び、このブログのリポジトリだけにします。前に Cloudflare と GitHub をつないだことがあると、この画面は出ず、すぐ次の4になります。
+4. 「Select a repository」の画面で、ブログのリポジトリを選び、「次へ」を押します。
 5. 「プロジェクト名」が、依頼文に書いた「公開するときの名前」と同じか確かめます。違うと失敗します。ほかの欄は変えません。
 6. 「デプロイ」（Save and Deploy）を押します。そのあと、「デプロイ」（Deployments）の一覧のいちばん上が「準備完了」になるまで、1分ほど待ちます。
 7. 出てきたURLを開きます。「有効な URL がありません」と出ていたら、「ドメイン」（Domains）で `workers.dev` の「プロダクション」（Production）をオンにします。**そのあと、「プレビュー」（Preview）を見て、オンになっていたらオフに戻します。** 一緒にオンになることがあり、そのままだと、取り込む前の記事まで、だれでも開ける住所に出るおそれがあるためです。
