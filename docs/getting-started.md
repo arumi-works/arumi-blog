@@ -50,7 +50,7 @@ What the AI does is not published right away. The AI only goes as far as proposi
 1. Log in to [Antigravity](https://antigravity.google.com) with a Google account. The first time, an introduction appears: clear the two checkboxes at the bottom and press "Get started". They are about giving your usage data to Google and about getting news by email. You can use Antigravity with both cleared.
 2. On the left, next to "Projects", press the button with a folder and a plus sign.
 3. Choose "Add Resource" → "GitHub". The first time, connect to GitHub with "Connect GitHub". If you can choose what to allow, allow only the repository you just made. If your GitHub name has a green check mark under "Plugins" → "GitHub" on the left, you are connected (the second picture below). Once you have checked, go back to step 2 and continue.
-4. Tick that repository, press "Add", and create the project.
+4. Tick that repository, press "Add", and create the project. **If the repository is not in the list, press "Missing a repository? Configure on GitHub" below it**, allow the repository on GitHub, and then come back to the list.
 
 ![The first screen of Antigravity: clear the two checkboxes and press Get started](guide/antigravity-start.png)
 
@@ -169,7 +169,6 @@ The rest is the same as when you add a post. Revising with a request this short 
 | --- | --- |
 | You forgot "Add README" (before asking the AI) | Open the repository, press the "README" link, and save it as it is with "Commit changes" |
 | You forgot "Add README" (after the AI pushed its work) | The branch the AI made is now the only one. On GitHub, go to Settings → General → Default branch and use the pencil button to rename it to `main`. The first proposal is no longer needed, but **before "3. Publish it", be sure to check the post and the "About this blog" page** |
-| The repository is not in Antigravity's list | Press "Configure on GitHub" below the list, and allow the repository on GitHub |
 | You cannot find the subdomain | Use the temporary address `https://my-plant-blog.example.net` in your request. After publishing, correct it as in the next row. If you leave it empty, the checks will stop the blog |
 | The published address differs from the one in your request | Ask the AI: "The published address is https://… Please correct url in blog.yaml and open a PR", then merge the proposal |
 | There is no proposal under "Pull requests" | On the top page of the repository, press "Compare & pull request" → "Create pull request" |

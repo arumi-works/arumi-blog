@@ -50,7 +50,7 @@ AIがしたことは、すぐには公開されません。AIは「変更の提�
 1. [Antigravity](https://antigravity.google.com) に Google アカウントでログインします。初めてのときは説明の画面が出るので、下の2つのチェックを外して「Get started」を押します。利用データを Google に渡すことと、お知らせのメールの確認です。外したままでも使えます。
 2. 左の「Projects」の横にある、フォルダに＋の付いたボタンを押します。
 3. 「Add Resource」→「GitHub」と進みます。初めてのときは「Connect GitHub」で GitHub とつなぎます。許可する範囲を選べるときは、さっき作ったリポジトリだけにします。左の「Plugins」→「GitHub」で、自分の GitHub の名前に緑のチェックが付いていれば、つながっています（下の2枚目の写真）。確かめたら、2に戻って続けます。
-4. そのリポジトリにチェックを付けて「Add」を押し、プロジェクトを作ります。
+4. そのリポジトリにチェックを付けて「Add」を押し、プロジェクトを作ります。**一覧にリポジトリがないときは、下の「Missing a repository? Configure on GitHub」を押し**、GitHub の画面でそのリポジトリを許可してから、一覧に戻ります。
 
 ![Antigravity の初めの画面。2つのチェックを外して、Get started を押す](guide/antigravity-start.png)
 
@@ -170,7 +170,6 @@ iPhone の写真（HEIC）は使えないので、先に JPEG に変えておき
 | --- | --- |
 | 「Add README」を忘れた（AIに頼む前） | リポジトリを開き、「README」のリンクを押して、そのまま「Commit changes」で保存します |
 | 「Add README」を忘れた（AIが送ったあと） | AIの作ったブランチが、ただ1つのブランチになっています。GitHub の Settings → General → Default branch の鉛筆のボタンで、その名前を `main` に変えます。最初の提案は要らなくなりますが、**「3. 公開する」の前に、記事と「このブログについて」のページの中身を必ず確かめてください** |
-| Antigravity の一覧に、リポジトリが出てこない | 一覧の下の「Configure on GitHub」を押し、GitHub の画面でそのリポジトリを許可します |
 | 「サブドメイン」が見つからない | 依頼文のURLを、仮の `https://my-plant-blog.example.net` にして進みます。公開したあと、次の行のとおりに直します。空欄では、検査で止まります |
 | 公開されたURLが、依頼文に書いたものと違う | AIに「公開したURLは https://… でした。blog.yaml の url を直して、PR を作って」と頼み、提案を取り込みます |
 | 「Pull requests」に提案がない | リポジトリのトップで「Compare & pull request」→「Create pull request」を押します |
