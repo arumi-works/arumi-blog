@@ -42,7 +42,7 @@ What the AI does is not published right away. The AI only goes as far as proposi
 ### Decide the address of the blog (Cloudflare)
 
 1. Sign up for Cloudflare and open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
-2. Write down the `something.workers.dev` shown next to "Your subdomain".
+2. Look at "Account details" on the right side of the page, and write down the `something.workers.dev` shown next to "Subdomain" (or "Your subdomain").
 3. The address of your blog will be `https://(repository name).something.workers.dev`. Also check that nothing in the list on that page has the same name as your repository. **If something does, it would be overwritten, so choose a different name.**
 
 ### Connect the AI to GitHub
@@ -166,7 +166,7 @@ The rest is the same as when you add a post. Revising with a request this short 
 | You forgot "Add README" (before asking the AI) | Open the repository, press the "README" link, and save it as it is with "Commit changes" |
 | You forgot "Add README" (after the AI pushed its work) | The branch the AI made is now the only one. On GitHub, go to Settings → General → Default branch and use the pencil button to rename it to `main`. The first proposal is no longer needed, but **before "3. Publish it", be sure to check the post and the "About this blog" page** |
 | The repository is not in Antigravity's list | Press "Configure on GitHub" below the list, and allow the repository on GitHub |
-| You cannot find "Your subdomain" | Use the temporary address `https://my-plant-blog.example.net` in your request. After publishing, correct it as in the next row. If you leave it empty, the checks will stop the blog |
+| You cannot find the subdomain | Use the temporary address `https://my-plant-blog.example.net` in your request. After publishing, correct it as in the next row. If you leave it empty, the checks will stop the blog |
 | The published address differs from the one in your request | Ask the AI: "The published address is https://… Please correct url in blog.yaml and open a PR", then merge the proposal |
 | There is no proposal under "Pull requests" | On the top page of the repository, press "Compare & pull request" → "Create pull request" |
 | You cannot press "Revert" | Give the AI the address of the proposal and ask it to "open a PR that undoes this PR" |

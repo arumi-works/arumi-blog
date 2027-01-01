@@ -42,7 +42,7 @@ AIがしたことは、すぐには公開されません。AIは「変更の提�
 ### ブログのURLを決める（Cloudflare）
 
 1. Cloudflare に登録して、[Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) を開きます。
-2. 「Your subdomain」に出ている `〇〇.workers.dev` を控えます。
+2. 画面の右側の「アカウントの詳細」を見て、「サブドメイン」に出ている `〇〇.workers.dev` を控えます。
 3. ブログのURLは、`https://（リポジトリの名前）.〇〇.workers.dev` になります。同じ画面の一覧に、リポジトリと同じ名前のものがないことも見てください。**あると上書きされるので、別の名前にします。**
 
 ### AIと GitHub をつなぐ
@@ -167,7 +167,7 @@ iPhone の写真（HEIC）は使えないので、先に JPEG に変えておき
 | 「Add README」を忘れた（AIに頼む前） | リポジトリを開き、「README」のリンクを押して、そのまま「Commit changes」で保存します |
 | 「Add README」を忘れた（AIが送ったあと） | AIの作ったブランチが、ただ1つのブランチになっています。GitHub の Settings → General → Default branch の鉛筆のボタンで、その名前を `main` に変えます。最初の提案は要らなくなりますが、**「3. 公開する」の前に、記事と「このブログについて」のページの中身を必ず確かめてください** |
 | Antigravity の一覧に、リポジトリが出てこない | 一覧の下の「Configure on GitHub」を押し、GitHub の画面でそのリポジトリを許可します |
-| 「Your subdomain」が見つからない | 依頼文のURLを、仮の `https://my-plant-blog.example.net` にして進みます。公開したあと、次の行のとおりに直します。空欄では、検査で止まります |
+| 「サブドメイン」が見つからない | 依頼文のURLを、仮の `https://my-plant-blog.example.net` にして進みます。公開したあと、次の行のとおりに直します。空欄では、検査で止まります |
 | 公開されたURLが、依頼文に書いたものと違う | AIに「公開したURLは https://… でした。blog.yaml の url を直して、PR を作って」と頼み、提案を取り込みます |
 | 「Pull requests」に提案がない | リポジトリのトップで「Compare & pull request」→「Create pull request」を押します |
 | 「Revert」が押せない | AIに、提案のURLを付けて「この PR を打ち消す PR を作って」と頼みます |
