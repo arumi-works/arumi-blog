@@ -26,6 +26,12 @@ AIに頼んで、WordPressを使わないブログを作り、GitHubから公開
 
 [**見てみる**](https://arumi-blog-yohaku.arumi-contact.workers.dev/)
 
+会社のサイトも作れます。下は、制作実績・サービス・会社案内・コラムをカテゴリーで分けた例です（会社も実績も架空です。このテーマも、スキルには入っていません）。問い合わせフォームの機能はないので、メールのリンクや外のフォームを使います。
+
+![会社サイトの例。大きな見出しと立体の絵のトップページと、スマホでの表示](docs/company-sample.jpg)
+
+[**会社サイトの見本を見る**](https://arumi-company-demo.arumi-contact.workers.dev/)
+
 Claude Code なら、1行で入ります。
 
 ```
