@@ -94,7 +94,7 @@ When python blog.py build passes, show me the full text of the post and the page
 Once I say it is good, push it to GitHub and open a PR. Do not merge it.
 ```
 
-Before it starts, the AI asks about things such as categories and colors, all at once. It usually offers its own ideas, so if they look fine, "go with your ideas" is enough. If not, mention only what differs, such as "keep the color blue, and go with your ideas for the rest".
+Before it starts, the AI asks about things such as categories and colors, all at once. It usually offers its own ideas, so short replies in the order of the questions are enough, such as "go ahead with that", "yes, change it", or "up to you". Where you want something else, say so, such as "keep the color blue".
 
 When the blog is ready, the AI shows you the full text of the post and the pages. To change something, just say so in plain words, such as "make the title shorter" or "use green as the main color". When you are happy with it, tell the AI that it is good.
 
