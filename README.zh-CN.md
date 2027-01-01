@@ -26,6 +26,12 @@
 
 [**看一看**](https://arumi-blog-yohaku.arumi-contact.workers.dev/)
 
+也可以用来制作公司网站。下面的例子用分类来组织案例、服务、公司介绍和专栏（日语；公司和案例均为虚构，skill 中同样不包含这个主题）。没有内置联系表单，请使用邮件链接或外部表单。
+
+![公司网站示例：带有大标题和立体插图的首页，以及手机上的显示效果](docs/company-sample.jpg)
+
+[**查看公司网站示例**](https://arumi-company-demo.arumi-contact.workers.dev/)
+
 在 Claude Code 中，一条命令即可安装：
 
 ```

@@ -26,6 +26,12 @@ And here is one that looks like a magazine (in Japanese; the posts and the edito
 
 [**Take a look**](https://arumi-blog-yohaku.arumi-contact.workers.dev/)
 
+It can make a company website too. This example uses categories for case studies, services, company information, and a journal (in Japanese; the company and its work are fictional, and this theme is not included in the skill either). There is no built-in contact form, so use an email link or an external form.
+
+![An example of a company website: a home page with a large headline and a 3D illustration, and the same page on a phone](docs/company-sample.jpg)
+
+[**See the company site**](https://arumi-company-demo.arumi-contact.workers.dev/)
+
 Install it for Claude Code with one command:
 
 ```
