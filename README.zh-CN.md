@@ -59,6 +59,8 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 | 通过加密 FTP（FTPS）上传到虚拟主机 | 实验性 |
 | 不使用 GitHub，原稿也存放在 Cloudflare（Cloudflare Artifacts） | 实验性 |
 
+使用标准设置发布到 Cloudflare 时，页面和图片都[作为静态文件提供](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)，因此即使有大量机器人访问，也不会消耗 Workers 的免费额度（每天 10 万次请求）（截至 2027 年 1 月）。
+
 没有评论、会员和购物车功能，也没有管理后台。
 
 > **如果读者在中国大陆：** 我们没有在中国大陆测试过访问情况，请先用一个小博客试一试。2023 年有用户反映 [`workers.dev` 域名被屏蔽，无法直接访问](https://github.com/maple3142/GDIndex/issues/206#issuecomment-1407354208)，使用 Cloudflare 时建议绑定自己的域名。也可以把网站上传到支持 FTPS 的虚拟主机（实验性）。按照阿里云的说明，网站托管在中国内地的服务器上需要 ICP 备案，托管在中国内地以外的服务器上则不需要（[ICP 备案的说明](https://help.aliyun.com/knowledge_detail/102270.html)）。另外，已完成 ICP 备案的网站，以及托管在中国内地以外但为中国内地提供服务的网站，都需要办理公安联网备案；后者须在网站开通之日起 30 日内办理（[公安联网备案的说明](https://help.aliyun.com/zh/icp-filing/basic-icp-service/the-public-security-network-for-record-and-cancellation)）。具体要求请向服务商确认。
