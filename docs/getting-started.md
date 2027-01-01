@@ -120,7 +120,7 @@ Nothing is published yet. The AI may describe several ways to publish, but "3. P
 4. Under "Select a repository", pick the repository of the blog and go on to the next screen.
 5. Check that the project name is the same as the "Name to publish under" in your request. If it differs, publishing fails. Leave everything else as it is.
 6. Press "Deploy" (it may say "Save and Deploy"). Then wait about a minute until the top row under "Deployments" is ready.
-7. Open the address you are given. If the page says there is no active URL, turn on "Production" for `workers.dev` under "Domains". **Then look at "Preview", and if it is on, turn it back off.** It may come on together with "Production", and while it is on, posts you have not merged yet may appear at an address anyone can open.
+7. Open the address shown on the "Overview" tab at the top. If that tab says there is no active URL, turn on "Production" for `workers.dev` on the "Domains" tab. **Then look at "Preview", and if it is on, turn it back off.** It may come on together with "Production", and while it is on, posts you have not merged yet may appear at an address anyone can open.
 
 Look at the home page, a post, and the search. It is worth checking on a phone too. This is an example of a published blog.
 
