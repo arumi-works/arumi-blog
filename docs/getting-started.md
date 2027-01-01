@@ -25,7 +25,7 @@ With an address like `https://something.workers.dev`, you do not pay for a domai
 
 What the AI does is not published right away. The AI only goes as far as proposing a change. Once the first publishing setup is done (step 3 below), you check the proposal and press a button called "Merge", and it is published automatically. GitHub calls such a proposal a PR (pull request).
 
-**What has been tested**: with the free plan of Antigravity, all four jobs were completed: making a blog, publishing it, adding a post, and revising a post (one try in December 2026, in Japanese, using 37% of the free weekly allowance). The way of publishing in step 3 was checked with a different blog. Nobody has yet gone through this guide in this exact order from start to finish.
+**What has been tested**: with the free plan of Antigravity, all four jobs were completed: making a blog, publishing it, adding a post, and revising a post (one try in December 2026, in Japanese, using 37% of the free weekly allowance). In January 2027, parts 1 to 3 of this guide were completed in this exact order, up to publishing (in Japanese, with 64% of the free allowance left after making the blog). The GitHub and Cloudflare accounts were already in use. The screens you see when you sign up for them and connect them for the first time have not been checked yet.
 
 ## 1. Get ready
 
@@ -42,17 +42,23 @@ What the AI does is not published right away. The AI only goes as far as proposi
 ### Decide the address of the blog (Cloudflare)
 
 1. Sign up for Cloudflare and open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
-2. Write down the `something.workers.dev` shown next to "Your subdomain".
+2. Look at "Account details" on the right side of the page, and write down the `something.workers.dev` shown next to "Subdomain" (or "Your subdomain").
 3. The address of your blog will be `https://(repository name).something.workers.dev`. Also check that nothing in the list on that page has the same name as your repository. **If something does, it would be overwritten, so choose a different name.**
 
 ### Connect the AI to GitHub
 
-1. Log in to [Antigravity](https://antigravity.google.com) with a Google account.
+1. Log in to [Antigravity](https://antigravity.google.com) with a Google account. The first time, an introduction appears: clear the two checkboxes at the bottom and press "Get started". They are about giving your usage data to Google and about getting news by email. You can use Antigravity with both cleared.
 2. On the left, next to "Projects", press the button with a folder and a plus sign.
-3. Choose "Add Resource" → "GitHub". The first time, connect to GitHub with "Connect GitHub". If you can choose what to allow, allow only the repository you just made.
-4. Tick that repository, press "Add", and create the project.
+3. Choose "Add Resource" → "GitHub". The first time, connect to GitHub with "Connect GitHub". If you can choose what to allow, allow only the repository you just made. If your GitHub name has a green check mark under "Plugins" → "GitHub" on the left, you are connected (the second picture below). Once you have checked, go back to step 2 and continue.
+4. Tick that repository, press "Add", and create the project. **If the repository is not in the list, press "Missing a repository? Configure on GitHub" below it**, then on GitHub choose "Only select repositories" → "Select repositories", pick the blog's repository, and press "Save" (the fourth picture below). After that, come back to the list. It may not appear right away; if so, wait a few minutes and open the list again. The repository can stay private.
+
+![The first screen of Antigravity: clear the two checkboxes and press Get started](guide/antigravity-start.png)
+
+![GitHub is connected: Added appears at the top right, and your name has a green check mark under Accounts. The name is hidden in gray](guide/antigravity-github.png)
 
 ![The Create Project window in Antigravity: choose GitHub under Add Resource, tick the repository, and press Add](guide/antigravity.png)
+
+![The Repository access page on GitHub: choose Only select repositories, pick the blog's repository under Select repositories, and press Save](guide/github-access.png)
 
 The wording on these screens may change.
 
@@ -60,7 +66,7 @@ The wording on these screens may change.
 
 1. In Antigravity, press "New Conversation" at the top left.
 2. Check that the name of your blog's repository is shown just above the input box. If it is a different name, press it and choose again. Leave "Repo default" next to it as it is.
-3. In the text below, replace the part after each ":" with your own details. Paste it into the input box and send it.
+3. In the text below, replace the part after each ":" with your own details. Paste it into the input box and send it. **In the URL, also replace `something` with the subdomain you wrote down.**
 
 ![The input box in Antigravity: the name of your blog's repository appears where this picture is grayed out](guide/antigravity-ask.png)
 
@@ -88,7 +94,9 @@ When python blog.py build passes, show me the full text of the post and the page
 Once I say it is good, push it to GitHub and open a PR. Do not merge it.
 ```
 
-Answer any questions the AI asks. To change something, just say so in plain words, such as "make the title shorter" or "use green as the main color". When you are happy with it, tell the AI that it is good.
+Before it starts, the AI asks about things such as categories and colors, all at once. It usually offers its own ideas, so short replies in the order of the questions are enough, such as "go ahead with that", "yes, change it", or "up to you". Where you want something else, say so, such as "keep the color blue".
+
+When the blog is ready, the AI shows you the full text of the post and the pages. To change something, just say so in plain words, such as "make the title shorter" or "use green as the main color". When you are happy with it, tell the AI that it is good.
 
 **Never paste passwords or keys to the AI.** Nothing in this guide needs them.
 
@@ -100,19 +108,19 @@ Answer any questions the AI asks. To change something, just say so in plain word
 
 ![A proposal on GitHub: when Ready to merge appears near the top, press Merge pull request on the right](guide/merge.png)
 
-Nothing is published yet.
+Nothing is published yet. The AI may describe several ways to publish, but "3. Publish it" below is all you need.
 
 ## 3. Publish it
 
 **Pressing "Deploy" in step 6 below puts the blog on the web right away.** First check that it contains nothing you do not want to show, such as your name or contact details.
 
 1. Open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) on Cloudflare.
-2. Choose "Create application" → "GitHub".
-3. On the GitHub permission page, choose "Only select repositories" and allow only the repository of this blog.
-4. Pick the repository of the blog and go on to the next screen.
+2. Choose "Create application" → the item for Git repositories → "GitHub".
+3. If a GitHub permission page appears, choose "Only select repositories" and allow only the repository of this blog. If you have connected Cloudflare to GitHub before, this page does not appear and you go straight to step 4.
+4. Under "Select a repository", pick the repository of the blog and go on to the next screen.
 5. Check that the project name is the same as the "Name to publish under" in your request. If it differs, publishing fails. Leave everything else as it is.
 6. Press "Deploy" (it may say "Save and Deploy"). Then wait about a minute until the top row under "Deployments" is ready.
-7. Open the address you are given. If the page says there is no active URL, turn on "Production" for `workers.dev` under "Domains". **Then look at "Preview", and if it is on, turn it back off.** It may come on together with "Production", and while it is on, posts you have not merged yet may appear at an address anyone can open.
+7. Open the address shown on the "Overview" tab at the top. If that tab says there is no active URL, turn on "Production" for `workers.dev` on the "Domains" tab. **Leave "Preview" off.** Take a look to be sure, and if it is on, turn it back off. While it is on, posts you have not merged yet may appear at an address anyone can open.
 
 Look at the home page, a post, and the search. It is worth checking on a phone too. This is an example of a published blog.
 
@@ -165,8 +173,7 @@ The rest is the same as when you add a post. Revising with a request this short 
 | --- | --- |
 | You forgot "Add README" (before asking the AI) | Open the repository, press the "README" link, and save it as it is with "Commit changes" |
 | You forgot "Add README" (after the AI pushed its work) | The branch the AI made is now the only one. On GitHub, go to Settings → General → Default branch and use the pencil button to rename it to `main`. The first proposal is no longer needed, but **before "3. Publish it", be sure to check the post and the "About this blog" page** |
-| The repository is not in Antigravity's list | Press "Configure on GitHub" below the list, and allow the repository on GitHub |
-| You cannot find "Your subdomain" | Use the temporary address `https://my-plant-blog.example.net` in your request. After publishing, correct it as in the next row. If you leave it empty, the checks will stop the blog |
+| You cannot find the subdomain | Use the temporary address `https://my-plant-blog.example.net` in your request. After publishing, correct it as in the next row. If you leave it empty, the checks will stop the blog |
 | The published address differs from the one in your request | Ask the AI: "The published address is https://… Please correct url in blog.yaml and open a PR", then merge the proposal |
 | There is no proposal under "Pull requests" | On the top page of the repository, press "Compare & pull request" → "Create pull request" |
 | You cannot press "Revert" | Give the AI the address of the proposal and ask it to "open a PR that undoes this PR" |
