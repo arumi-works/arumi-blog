@@ -112,8 +112,7 @@ Nothing is published yet.
 4. Pick the repository of the blog and go on to the next screen.
 5. Check that the project name is the same as the "Name to publish under" in your request. If it differs, publishing fails. Leave everything else as it is.
 6. Press "Deploy" (it may say "Save and Deploy"). Then wait about a minute until the top row under "Deployments" is ready.
-7. Open the address you are given. If the page says there is no active URL, turn on only "Production" for `workers.dev` under "Domains".
-8. Under Settings → Build → Branch control, clear "Enable Preview Builds". This keeps Cloudflare from also building proposals that you have not merged yet.
+7. Open the address you are given. If the page says there is no active URL, turn on "Production" for `workers.dev` under "Domains". **Then look at "Preview", and if it is on, turn it back off.** It may come on together with "Production", and while it is on, posts you have not merged yet may appear at an address anyone can open.
 
 Look at the home page, a post, and the search. It is worth checking on a phone too. This is an example of a published blog.
 
@@ -173,6 +172,7 @@ The rest is the same as when you add a post. Revising with a request this short 
 | You cannot press "Revert" | Give the AI the address of the proposal and ask it to "open a PR that undoes this PR" |
 | The AI says it cannot find the photo | Add the photo under the project's Settings → Resources with "Add Resource" → "Upload Files", and ask again. If that does not work either, open the repository on GitHub, go to "Add file" → "Upload files", add the photo, choose "Create a new branch", and save. Then tell the AI the name of that branch |
 | A check has a red cross | Open "Checks" on the proposal page, paste the message next to the cross to the AI, and ask it to fix it. The published blog stays as it was |
+| A proposal you have not merged has a red cross from Cloudflare (Workers Builds) | It does not affect the published blog. If the GitHub checks passed, you can merge as usual. If it bothers you, clear "Enable Preview Builds" under Settings → Build → Branch control on Cloudflare, and later proposals will not get it |
 | Publishing on Cloudflare failed | Check that the name is the same as the "Name to publish under". If it is, paste the last 20 lines or so of the log to the AI |
 | You pressed Merge but nothing changed | Wait a minute or two and reload the page. If it still has not changed, check "Deployments" on Cloudflare for a failure |
 | A post with a future date does not appear | With this way of publishing, it appears the next time you merge something after that date |
