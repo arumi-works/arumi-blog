@@ -25,7 +25,7 @@ With an address like `https://something.workers.dev`, you do not pay for a domai
 
 What the AI does is not published right away. The AI only goes as far as proposing a change. Once the first publishing setup is done (step 3 below), you check the proposal and press a button called "Merge", and it is published automatically. GitHub calls such a proposal a PR (pull request).
 
-**What has been tested**: with the free plan of Antigravity, all four jobs were completed: making a blog, publishing it, adding a post, and revising a post (one try in December 2026, in Japanese, using 37% of the free weekly allowance). The way of publishing in step 3 was checked with a different blog. Nobody has yet gone through this guide in this exact order from start to finish.
+**What has been tested**: with the free plan of Antigravity, all four jobs were completed: making a blog, publishing it, adding a post, and revising a post (one try in December 2026, in Japanese, using 37% of the free weekly allowance). In January 2027, parts 1 to 3 of this guide were completed in this exact order, up to publishing (in Japanese, with 64% of the free allowance left after making the blog). The GitHub and Cloudflare accounts were already in use. The screens you see when you sign up for them and connect them for the first time have not been checked yet.
 
 ## 1. Get ready
 
@@ -120,7 +120,7 @@ Nothing is published yet. The AI may describe several ways to publish, but "3. P
 4. Under "Select a repository", pick the repository of the blog and go on to the next screen.
 5. Check that the project name is the same as the "Name to publish under" in your request. If it differs, publishing fails. Leave everything else as it is.
 6. Press "Deploy" (it may say "Save and Deploy"). Then wait about a minute until the top row under "Deployments" is ready.
-7. Open the address shown on the "Overview" tab at the top. If that tab says there is no active URL, turn on "Production" for `workers.dev` on the "Domains" tab. **Then look at "Preview", and if it is on, turn it back off.** It may come on together with "Production", and while it is on, posts you have not merged yet may appear at an address anyone can open.
+7. Open the address shown on the "Overview" tab at the top. If that tab says there is no active URL, turn on "Production" for `workers.dev` on the "Domains" tab. **Leave "Preview" off.** Take a look to be sure, and if it is on, turn it back off. While it is on, posts you have not merged yet may appear at an address anyone can open.
 
 Look at the home page, a post, and the search. It is worth checking on a phone too. This is an example of a published blog.
 
