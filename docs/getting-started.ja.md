@@ -114,7 +114,7 @@ python blog.py build が通ったら、記事の全文と、画面（開けな�
 **下の6の「デプロイ」を押すと、その場でネットに公開されます。** 名前や連絡先など、出したくないものが入っていないかを先に確かめてください。
 
 1. Cloudflare の [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) を開きます。
-2. 「アプリケーションを作成する」（Create application）→「GitHub」を選びます。
+2. 「アプリケーションを作成する」（Create application）→「Git リポジトリから」→「GitHub」を選びます。
 3. GitHub の許可の画面では「Only select repositories」を選び、このブログのリポジトリだけにします。
 4. ブログのリポジトリを選び、「次へ」を押します。
 5. 「プロジェクト名」が、依頼文に書いた「公開するときの名前」と同じか確かめます。違うと失敗します。ほかの欄は変えません。

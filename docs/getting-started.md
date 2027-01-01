@@ -115,7 +115,7 @@ Nothing is published yet. The AI may describe several ways to publish, but "3. P
 **Pressing "Deploy" in step 6 below puts the blog on the web right away.** First check that it contains nothing you do not want to show, such as your name or contact details.
 
 1. Open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) on Cloudflare.
-2. Choose "Create application" → "GitHub".
+2. Choose "Create application" → the item for Git repositories → "GitHub".
 3. On the GitHub permission page, choose "Only select repositories" and allow only the repository of this blog.
 4. Pick the repository of the blog and go on to the next screen.
 5. Check that the project name is the same as the "Name to publish under" in your request. If it differs, publishing fails. Leave everything else as it is.
