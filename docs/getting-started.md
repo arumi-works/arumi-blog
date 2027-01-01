@@ -66,7 +66,7 @@ The wording on these screens may change.
 
 1. In Antigravity, press "New Conversation" at the top left.
 2. Check that the name of your blog's repository is shown just above the input box. If it is a different name, press it and choose again. Leave "Repo default" next to it as it is.
-3. In the text below, replace the part after each ":" with your own details. Paste it into the input box and send it.
+3. In the text below, replace the part after each ":" with your own details. Paste it into the input box and send it. **In the URL, also replace `something` with the subdomain you wrote down.**
 
 ![The input box in Antigravity: the name of your blog's repository appears where this picture is grayed out](guide/antigravity-ask.png)
 
@@ -94,7 +94,9 @@ When python blog.py build passes, show me the full text of the post and the page
 Once I say it is good, push it to GitHub and open a PR. Do not merge it.
 ```
 
-Answer any questions the AI asks. To change something, just say so in plain words, such as "make the title shorter" or "use green as the main color". When you are happy with it, tell the AI that it is good.
+Before it starts, the AI asks about things such as categories and colors, all at once. It usually offers its own ideas, so if they look fine, "go with your ideas" is enough. If not, mention only what differs, such as "keep the color blue, and go with your ideas for the rest".
+
+When the blog is ready, the AI shows you the full text of the post and the pages. To change something, just say so in plain words, such as "make the title shorter" or "use green as the main color". When you are happy with it, tell the AI that it is good.
 
 **Never paste passwords or keys to the AI.** Nothing in this guide needs them.
 
@@ -106,7 +108,7 @@ Answer any questions the AI asks. To change something, just say so in plain word
 
 ![A proposal on GitHub: when Ready to merge appears near the top, press Merge pull request on the right](guide/merge.png)
 
-Nothing is published yet.
+Nothing is published yet. The AI may describe several ways to publish, but "3. Publish it" below is all you need.
 
 ## 3. Publish it
 
