@@ -47,10 +47,14 @@ What the AI does is not published right away. The AI only goes as far as proposi
 
 ### Connect the AI to GitHub
 
-1. Log in to [Antigravity](https://antigravity.google.com) with a Google account.
+1. Log in to [Antigravity](https://antigravity.google.com) with a Google account. The first time, an introduction appears: clear the two checkboxes at the bottom and press "Get started". They are about giving your usage data to Google and about getting news by email. You can use Antigravity with both cleared.
 2. On the left, next to "Projects", press the button with a folder and a plus sign.
-3. Choose "Add Resource" → "GitHub". The first time, connect to GitHub with "Connect GitHub". If you can choose what to allow, allow only the repository you just made.
+3. Choose "Add Resource" → "GitHub". The first time, connect to GitHub with "Connect GitHub". If you can choose what to allow, allow only the repository you just made. If your GitHub name has a green check mark under "Plugins" → "GitHub" on the left, you are connected (the second picture below). Once you have checked, go back to step 2 and continue.
 4. Tick that repository, press "Add", and create the project.
+
+![The first screen of Antigravity: clear the two checkboxes and press Get started](guide/antigravity-start.png)
+
+![GitHub is connected: Added appears at the top right, and your name has a green check mark under Accounts. The name is hidden in gray](guide/antigravity-github.png)
 
 ![The Create Project window in Antigravity: choose GitHub under Add Resource, tick the repository, and press Add](guide/antigravity.png)
 
