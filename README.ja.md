@@ -59,6 +59,8 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 | レンタルサーバー（暗号化したFTP） | 実験的 |
 | GitHub を使わず、原稿も Cloudflare に置く（Cloudflare Artifacts） | 実験的 |
 
+Cloudflareに標準の設定で公開した場合、ページも画像も[静的ファイルとして配る](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)ので、ボットが大量に来ても、Workersの無料枠（1日10万リクエスト）は減りません（2027年1月時点）。
+
 ## 言語
 
 ブログの画面、見本の記事と設定、プログラムのメッセージ、AI向けの手順書は、日本語と英語の両方があります。ブログを作るときに `--language` で選びます（省くと日本語）。プログラムの中の説明は日本語です。

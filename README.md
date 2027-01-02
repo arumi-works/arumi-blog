@@ -59,6 +59,8 @@ git clone https://github.com/arumi-works/arumi-blog ~/.claude/skills/arumi-blog
 | Shared hosting over encrypted FTP (FTPS) | Experimental |
 | Without GitHub, with the source on Cloudflare too (Cloudflare Artifacts) | Experimental |
 
+When you publish to Cloudflare with the standard setup, both pages and images are [served as static files](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), so even a flood of bots does not use up the Workers free allowance (100,000 requests a day), as of January 2027.
+
 There are no comments, memberships, or shopping carts, and no admin screen.
 
 ## Languages
